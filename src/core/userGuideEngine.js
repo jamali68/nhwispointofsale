@@ -28,6 +28,7 @@ const GUIDE_PAGE_TO_MODULE_MAP = {
   'booker-orders.html': 'booker_orders',
   'delivery-returns.html': 'delivery_returns',
   'multi-agency.html': 'multi_agency',
+  'fbr-invoicing.html': 'fbr_invoicing',
   'owner.html': 'owner',
   'backup.html': 'backup',
   'settings.html': 'settings',
@@ -542,7 +543,7 @@ function createUserGuideEngine() {
     return synthesized;
   }
 
-  const GUIDE_CURRENT_VERSION = '5.8.41';
+  const GUIDE_CURRENT_VERSION = '5.8.43';
   const RECENT_UPDATE_THRESHOLD = '5.8.27';
 
   function compareVersions(a, b) {

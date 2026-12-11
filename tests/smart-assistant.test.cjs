@@ -409,8 +409,8 @@ test('11. Zero-Quota Firestore Compliance + Sidebar, SW & App-Style User Guide W
   assert(sidebar.includes("'smart-assistant.js'"), 'sidebar.js must auto-inject smart-assistant.js');
   assert(sidebar.includes('id="ebSidebarAiBotToggle"') && sidebar.includes('AI Assistant'), 'sidebar.js must place AI Assistant ON/OFF button beside User Guide');
   assert(sw.includes("'smart-assistant.js'"), 'sw.js must precache smart-assistant.js');
-  assert(sw.includes("SW_VERSION = '5.8.41'"), 'sw.js must be bumped to v5.8.41');
-  assert(readRel('public/manifest.json').includes('"version": "5.8.41"'), 'manifest.json must be synced to v5.8.41');
+  assert(sw.includes("SW_VERSION = '5.8.43'"), 'sw.js must be bumped to v5.8.43');
+  assert(readRel('public/manifest.json').includes('"version": "5.8.43"'), 'manifest.json must be synced to v5.8.43');
   const landingHtml = readRel('public/landing.html');
   const aiShotRel = 'assets/aistudio/Screenshot_2026-11-22-21-44-55-588_com.android.chrome_4c29a9e6.jpg';
   assert(landingHtml.includes('id="ai-assistant"') && landingHtml.includes(aiShotRel), 'landing.html must showcase Auto-Reply AI Bot with attached mobile screenshot');
@@ -980,12 +980,388 @@ test('19. Super Admin Global GPS Master Switch (Default OFF): Hides GPS Everywhe
   assert.notStrictEqual(resWhenOn.intent, 'gps_unavailable', 'When Global GPS is ON, AI Bot should answer GPS queries normally');
 });
 
+test('20. Profile & Upgrade Modal Sync with Super Admin Live Website Packages, Hidden Private Plans, GPS Hide When OFF, AI Bot Badge & Red Lock UI', () => {
+  const saasModulesJs = readRel('public/saas-modules.js');
+  const profileHtml = readRel('public/profile.html');
+
+  // 1. No hardcoded stale demo <option> items in submitUpgradeRequest
+  assert(!saasModulesJs.includes('<option value="starter_single">'), 'submitUpgradeRequest must NOT contain hardcoded starter_single option');
+  assert(!saasModulesJs.includes('<option value="wholesale_dist">'), 'submitUpgradeRequest must NOT contain hardcoded wholesale_dist option');
+  assert(!saasModulesJs.includes('<option value="multi_pro">'), 'submitUpgradeRequest must NOT contain hardcoded multi_pro option');
+  assert(saasModulesJs.includes('getPublicWebsitePackages({ excludeFree: true })'), 'Upgrade modal & request dropdown must use live website packages helper');
+
+  // 2. profile.html syncs cloud packages, hides GPS when OFF, includes Auto-Reply AI Bot, and uses bold RED lock + green check-circle
+  assert(profileHtml.includes('window.SaaSModules.syncPackagesFromCloud(db)'), 'profile.html must call syncPackagesFromCloud(db) before rendering subscription card');
+  assert(profileHtml.includes("m.id === 'gps_tracking' && !globalGpsOn"), 'profile.html must hide gps_tracking completely when Global GPS Switch is OFF');
+  assert(profileHtml.includes('Auto-Reply AI Bot') && profileHtml.includes('آٹو ریپلائی اے آئی بوٹ'), 'profile.html must include Auto-Reply AI Bot in System Modules & Features Access');
+  assert(profileHtml.includes('fa-check-circle') && profileHtml.includes('background:#fef2f2; color:#dc2626; border:1.5px solid #ef4444;'), 'profile.html must render green ticks for allowed and bold RED locks for locked features');
+
+  // 3. Live VM verification of syncPackagesFromCloud + getPublicWebsitePackages + private package assignment
+  const sandbox = {
+    window: {},
+    localStorage: {
+      _s: {},
+      getItem(k) { return Object.prototype.hasOwnProperty.call(this._s, k) ? this._s[k] : null; },
+      setItem(k, v) { this._s[k] = String(v); },
+      removeItem(k) { delete this._s[k]; }
+    },
+    document: { documentElement: { classList: { contains: () => false } } },
+    CustomEvent: function(name, opts) { this.type = name; this.detail = opts && opts.detail; },
+    dispatchEvent() {},
+    console
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(saasModulesJs, sandbox);
+
+  const mockDocs = [
+    { id: 'free', data: () => ({ name: 'Free', fee: 0, displayOrder: 1, showOnWebsite: true, limits: { monthlyBills: 1500, maxItems: 500, maxBookers: 0, maxBranches: 1 }, allowedModules: { booker_orders: false, multi_agency: false } }) },
+    { id: 'basic_live', data: () => ({ name: 'BASIC', fee: 2500, displayOrder: 2, showOnWebsite: true, limits: { monthlyBills: 5000, maxItems: 1000, maxBookers: 3, maxBranches: 1 }, allowedModules: { booker_orders: true, profit: true, multi_agency: false } }) },
+    { id: 'pro_live', data: () => ({ name: 'PRO', fee: 4500, displayOrder: 3, showOnWebsite: true, limits: { monthlyBills: 99999, maxItems: 5000, maxBookers: 10, maxBranches: 3 }, allowedModules: { booker_orders: true, profit: true, multi_agency: true } }) },
+    { id: 'vip_private', data: () => ({ name: 'VIP Private Deal', fee: 1200, displayOrder: 4, showOnWebsite: false, limits: { monthlyBills: 99999, maxItems: 2000, maxBookers: 5, maxBranches: 2 }, allowedModules: { booker_orders: true, profit: true } }) },
+    { id: 'public_feature_flags', data: () => ({ gpsGlobalEnabled: false, _isSystemDoc: true }) },
+    { id: 'public_catalog', data: () => ({ _isSystemDoc: true, packagesJson: '{}' }) }
+  ];
+
+  const mockDb = {
+    collection: () => ({
+      get: async () => ({
+        empty: false,
+        forEach: (cb) => mockDocs.forEach(cb)
+      })
+    })
+  };
+
+  return sandbox.SaaSModules.syncPackagesFromCloud(mockDb).then(() => {
+    // Stale demo packages MUST be removed once live cloud packages sync!
+    assert.strictEqual(sandbox.SaaSModules.SAAS_PACKAGES.starter_single, undefined, 'Stale demo package starter_single must be replaced after cloud sync');
+    assert.strictEqual(sandbox.SaaSModules.SAAS_PACKAGES.wholesale_dist, undefined, 'Stale demo package wholesale_dist must be replaced after cloud sync');
+
+    // Public website packages for Upgrade Modal / Dropdown MUST match website live packages ONLY (excluding free & hidden private packages)
+    const publicUpgradePkgs = sandbox.SaaSModules.getPublicWebsitePackages({ excludeFree: true });
+    assert.deepStrictEqual(
+      Array.from(publicUpgradePkgs, p => `${p.id}:${p.name}:${p.fee}`),
+      ['basic_live:BASIC:2500', 'pro_live:PRO:4500'],
+      'Upgrade packages must strictly match Super Admin live website packages in displayOrder and exclude hidden/private plans'
+    );
+
+    // Hidden private package MUST still exist in SAAS_PACKAGES so Super Admin can assign it and Profile resolves its real name & fee!
+    assert.strictEqual(sandbox.SaaSModules.SAAS_PACKAGES.vip_private.name, 'VIP Private Deal', 'Private Super Admin package must remain assignable & resolvable');
+    const evalPrivate = sandbox.SaaSModules.evaluateAgency({ name: 'Special Client', packageId: 'vip_private' });
+    assert.strictEqual(evalPrivate.fee, 1200, 'Assigned private package must evaluate its real fee cleanly');
+  });
+});
+
+test('21. Phase 11 Roadmap Complete: FBR / PRA / SRB Digital Invoicing Engine, 3rd Schedule MRP, 4% Further Tax, 236G/236H, QR SVG, Credit Notes, Annex-C & Proxy Security', () => {
+  const fbrCore = require('../src/core/fbr-tax-engine');
+  const fbrPortalHtml = readRel('public/fbr-invoicing.html');
+  const fbrPortalJs = readRel('public/fbr-invoicing.js');
+  const secureApiJs = readRel('netlify/functions/secure-api.js');
+
+  // 1. Verify Server-Side Proxy security & zero hardcoded PRAL bearer tokens in frontend
+  assert(secureApiJs.includes("'fbr-submit-invoice'") && secureApiJs.includes('process.env.FBR_PRAL_BEARER_TOKEN'), 'netlify/functions/secure-api.js must handle fbr-submit-invoice with server-side env token');
+  assert(!fbrPortalJs.includes('FBR_PRAL_BEARER_TOKEN'), 'Frontend fbr-invoicing.js must never contain server-side PRAL bearer token env');
+  assert(fbrPortalHtml.includes('id="tabLiveInvoices"') && fbrPortalHtml.includes('id="tabBulkUpload"') && fbrPortalHtml.includes('id="tabCreditNotes"') && fbrPortalHtml.includes('id="tabConsultantPortal"'),
+    'fbr-invoicing.html must provide Live Invoices, Bulk CSV, Credit Notes, and Tax Consultant Annex-C tabs');
+
+  // 2. Verify HS Code & UoM normalization
+  assert.strictEqual(fbrCore.normalizeHsCode('19053100', 'distributor'), '1905.3100', '8-digit numeric HS Code must normalize to XXXX.XXXX');
+  assert.strictEqual(fbrCore.normalizeUom('Carton'), 'CTN', 'Carton unit must normalize to official FBR UoM CTN');
+
+  // 3. Verify 3rd Schedule MRP + Standard 18% Non-Filer 4% Further Tax + Section 236G (0.2% Non-Filer Distributor) calculation
+  const bill = {
+    id: 'b_fbr_1',
+    billNo: 'INV-901',
+    date: '2026-05-15',
+    customerName: 'Madina General Store',
+    customerNtn: '35202-1234567-1',
+    customerFbrStatus: 'non-filer',
+    items: [
+      { name: 'Super Biscuit Family Pack (3rd Schedule)', qty: 10, rate: 800, printedMrp: 1000, unit: 'Carton', saleTypeScenario: 'third_schedule_mrp' },
+      { name: 'Cooking Oil Tin (Standard 18%)', qty: 5, rate: 1000, unit: 'Box', saleTypeScenario: 'standard_18' }
+    ]
+  };
+  const agency = {
+    name: 'NH Distribution Depot',
+    ntn: '1234567-8',
+    strn: '32-77-8761-001-55',
+    fbrPosId: '881122',
+    businessCategory: 'distributor'
+  };
+  const taxConfig = {
+    authority: 'FBR',
+    environment: 'sandbox',
+    posId: '881122',
+    sellerNtn: '1234567-8',
+    sellerStrn: '32-77-8761-001-55',
+    includeFurtherTax: true,
+    advanceTaxSection: '236g'
+  };
+
+  const validation = fbrCore.validateAndPrepareFbrInvoice(bill, agency, {}, taxConfig);
+  assert.strictEqual(validation.valid, true, 'Invoice must validate cleanly with auto-normalized HS Code & UoM');
+  // Item 1 (3rd Schedule): MRP base = 10 * 1000 = 10,000 -> 18% GST = 1,800; trade value = 8,000; furtherTax = 0 (3rd schedule exempt from further tax)
+  // Item 2 (Standard 18%): trade value = 5 * 1000 = 5,000 -> 18% GST = 900; 4% Further Tax (Non-Filer) = 200
+  // Total Sales Tax = 1,800 + 900 = 2,700; Total Further Tax = 200
+  // Advance Tax 236G Non-Filer (0.2%): (8,000 + 1,800) * 0.2% = 19.60; (5,000 + 900 + 200) * 0.2% = 12.20 -> totalAdvanceTax = 31.8
+  assert.strictEqual(validation.totals.totalSalesTax, 2700, '3rd Schedule 18% on MRP (1,800) + Standard 18% (900) must equal 2,700');
+  assert.strictEqual(validation.totals.totalFurtherTax, 200, 'Non-Filer must incur 4% Further Tax on standard_18 supply (5,000 * 4% = 200)');
+  assert.strictEqual(validation.totals.totalAdvanceTax, 31.8, 'Section 236G Non-Filer must incur 0.2% Advance Tax (31.8)');
+
+  // 4. Verify Sandbox Submission, IRN Generation, Offline SVG QR Matrix, Credit Note & Monthly Annex-C Export
+  const submitted = fbrCore.submitFbrInvoicePayload(bill, agency, {}, taxConfig);
+  assert.strictEqual(submitted.success, true);
+  assert.strictEqual(submitted.status, 'Accepted by FBR');
+  assert(submitted.irn.startsWith('FBR-881122-'), `Expected FBR IRN prefix, got: ${submitted.irn}`);
+  assert(submitted.qrSvg.includes('<svg') && submitted.qrSvg.includes('viewBox="0 0 23 23"'), 'Must generate deterministic offline SVG QR Code');
+
+  const creditNote = fbrCore.buildCreditNoteFromReturn(
+    {
+      id: 'ret_1',
+      voucherNo: 'CN-901',
+      date: '2026-05-16',
+      originalFbrIrn: submitted.irn,
+      items: [{ name: 'Super Biscuit Family Pack (3rd Schedule)', returnQty: 2, rate: 800, printedMrp: 1000, unit: 'Carton', saleTypeScenario: 'third_schedule_mrp' }]
+    },
+    { ...bill, fbrIrn: submitted.irn },
+    agency,
+    taxConfig
+  );
+  assert.strictEqual(creditNote.success, true, 'Credit Note must build and sign cleanly');
+  assert.strictEqual(creditNote.prepared.refOriginalIrn, submitted.irn, 'Credit Note must link to original FBR IRN');
+  assert(creditNote.irn.startsWith('FBR-CN-'), 'Credit Note IRN must carry FBR-CN- prefix');
+
+  const annexCRows = fbrCore.generateAnnexCSalesTaxRows([
+    {
+      ...bill,
+      fbrIrn: submitted.irn,
+      fbrStatus: 'Accepted by FBR',
+      fbrTaxableAmount: validation.totals.totalTaxable,
+      fbrSalesTax: validation.totals.totalSalesTax,
+      fbrFurtherTax: validation.totals.totalFurtherTax,
+      fbrAdvanceTax: validation.totals.totalAdvanceTax,
+      fbrNetPayable: validation.totals.totalNetPayable
+    }
+  ]);
+  assert.strictEqual(annexCRows.length, 1, 'Annex-C export must include accepted FBR invoice');
+  assert.strictEqual(annexCRows[0].salesTax, 2700, 'Annex-C row must match output sales tax');
+  assert.strictEqual(annexCRows[0].fbrIrn, submitted.irn, 'Annex-C row must include official FBR IRN');
+});
+
+test('22. Super Admin Two-Sided AI Bot Engine Switch (Left: Local Bot | Right: Live Gemini API) & Server-Side @google/genai Proxy', () => {
+  const adminHtml = readRel('public/admin.html');
+  const saasModulesJs = readRel('public/saas-modules.js');
+  const botClientJs = readRel('public/smart-assistant.js');
+  const serverTs = readRel('server.ts');
+  const secureApiJs = readRel('netlify/functions/secure-api.js');
+
+  // 1. Super Admin has two-sided switch (Left: Local Bot / Right: Live Gemini API) and zero frontend API key inputs
+  assert(
+    adminHtml.includes('id="globalAiBotModeCard"') &&
+    adminHtml.includes('id="btnAiBotModeLocal"') &&
+    adminHtml.includes('id="btnAiBotModeLiveApi"') &&
+    adminHtml.includes('id="globalAiBotModeToggle"') &&
+    adminHtml.includes("setGlobalAiBotEngineMode('local')") &&
+    adminHtml.includes("setGlobalAiBotEngineMode('live_api')"),
+    'admin.html must expose two-sided AI Bot Engine Switch (Left: Local Bot | Right: Live Gemini API)'
+  );
+  assert(!adminHtml.includes('GEMINI_API_KEY') && !botClientJs.includes('process.env.GEMINI_API_KEY'),
+    'Frontend HTML/JS must never expose or ask for GEMINI_API_KEY in browser UI');
+
+  // 2. Server-side proxy (server.ts & netlify/functions/secure-api.js) uses @google/genai with gemini-4-hydrogen & User-Agent aistudio-build
+  assert(
+    serverTs.includes("from '@google/genai'") &&
+    serverTs.includes("model: 'gemini-4-hydrogen'") &&
+    serverTs.includes("'User-Agent': 'aistudio-build'") &&
+    serverTs.includes("app.post('/api/gemini/assistant'"),
+    'server.ts must implement /api/gemini/assistant using @google/genai and gemini-4-hydrogen'
+  );
+  assert(
+    secureApiJs.includes("from '@google/genai'") &&
+    secureApiJs.includes("case 'gemini-assistant':") &&
+    secureApiJs.includes("model: 'gemini-4-hydrogen'"),
+    'netlify/functions/secure-api.js must implement gemini-assistant action using @google/genai'
+  );
+
+  // 3. Live VM verification of SaaSModules + EBSmartBot switching between Left (Local Bot) and Right (Live Gemini API)
+  let fetchCalls = 0;
+  const elements = {};
+  function makeElem(tag, id) {
+    const el = {
+      tagName: String(tag || 'div').toUpperCase(),
+      id: id || '',
+      className: '',
+      style: {},
+      dataset: {},
+      children: [],
+      parentNode: null,
+      textContent: '',
+      _innerHTML: '',
+      value: '',
+      disabled: false,
+      _listeners: {},
+      classList: {
+        _set: new Set(),
+        add(c) { this._set.add(c); },
+        remove(c) { this._set.delete(c); },
+        toggle(c, force) {
+          const on = force === undefined ? !this._set.has(c) : Boolean(force);
+          if (on) this._set.add(c); else this._set.delete(c);
+          return on;
+        },
+        contains(c) { return this._set.has(c); }
+      },
+      setAttribute(k, v) { this[k] = v; },
+      getAttribute(k) { return this[k] || null; },
+      appendChild(child) {
+        child.parentNode = this;
+        this.children.push(child);
+        if (child.id) elements[child.id] = child;
+        return child;
+      },
+      removeChild(child) {
+        this.children = this.children.filter(c => c !== child);
+        child.parentNode = null;
+      },
+      addEventListener(ev, fn) {
+        this._listeners[ev] = this._listeners[ev] || [];
+        this._listeners[ev].push(fn);
+      },
+      click() {
+        (this._listeners.click || []).forEach(fn => fn({ preventDefault() {} }));
+      },
+      focus() {},
+      querySelectorAll() { return []; }
+    };
+    Object.defineProperty(el, 'innerHTML', {
+      get() { return this._innerHTML; },
+      set(v) {
+        this._innerHTML = String(v || '');
+        const idMatches = [...this._innerHTML.matchAll(/id="([^"]+)"/g)];
+        for (const m of idMatches) {
+          if (!elements[m[1]]) elements[m[1]] = makeElem('div', m[1]);
+        }
+      }
+    });
+    return el;
+  }
+
+  const sandbox = {
+    window: null,
+    globalThis: null,
+    location: { pathname: '/dashboard.html' },
+    __EB_BOT_FAST_TEST__: true,
+    __EB_GUIDE_PACKS_READY__: true,
+    EBLocalSmartAssistant: bot,
+    EBUserGuideEngine: { resolveVisibleChapters: () => ownerGuide },
+    localStorage: {
+      _s: {
+        eb_active_agency_id: 'ag-mode-1',
+        eb_user_profile: JSON.stringify({ role: 'owner', agencyId: 'ag-mode-1', businessCategory: 'medical' }),
+        'eb_cust_cache_ag-mode-1_medical': JSON.stringify([
+          { id: 'c1', name: 'Haji Akram Store', balance: 15000, agencyId: 'ag-mode-1', businessCategory: 'medical' }
+        ])
+      },
+      getItem(k) { return Object.prototype.hasOwnProperty.call(this._s, k) ? this._s[k] : null; },
+      setItem(k, v) { this._s[k] = String(v); },
+      removeItem(k) { delete this._s[k]; }
+    },
+    document: {
+      readyState: 'complete',
+      head: makeElem('head', 'head'),
+      body: makeElem('body', 'body'),
+      documentElement: { classList: { contains: () => false }, getAttribute: () => 'light' },
+      createElement(tag) { return makeElem(tag); },
+      getElementById(id) { return elements[id] || null; },
+      querySelector() { return { src: 'loaded' }; }
+    },
+    CustomEvent: function(name, opts) { this.type = name; this.detail = opts && opts.detail; },
+    addEventListener() {},
+    dispatchEvent() {},
+    fetch: async () => {
+      fetchCalls++;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          reply: {
+            intent: 'pending_receivable',
+            titleEn: 'Live Gemini Verified Receivable: Rs. 15,000',
+            titleUr: 'لائیو جیمنائی تصدیق شدہ بقایا: Rs. 15,000',
+            textEn: 'Haji Akram Store has a verified pending receivable balance of Rs. 15,000.',
+            textUr: 'حاجی اکرم اسٹور کے ذمے Rs. 15,000 واجب الادا ہیں۔',
+            lines: [{ label: '1. Haji Akram Store', value: 'Rs. 15,000', sub: '' }],
+            actionUrl: 'customers.html',
+            sourceTag: 'Live Gemini AI'
+          }
+        })
+      };
+    },
+    setTimeout: (fn) => { fn(); return 1; },
+    clearTimeout: () => {},
+    Promise,
+    JSON,
+    Math,
+    Date,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    RegExp,
+     Set,
+    Map,
+    console
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(saasModulesJs, sandbox);
+  vm.runInContext(botClientJs, sandbox);
+
+  // Default is Left side: 'local' (OFF)
+  assert.strictEqual(sandbox.SaaSModules.getGlobalAiBotEngineMode(), 'local', 'Default AI Bot engine mode must be local (Left side)');
+  assert.strictEqual(sandbox.EBSmartBot.isLiveApiEnabled(), false, 'EBSmartBot.isLiveApiEnabled() must default to false');
+
+  sandbox.EBSmartBot.ask('kis se paise lene hain');
+
+  return new Promise(r => setImmediate(r))
+    .then(() => new Promise(r => setImmediate(r)))
+    .then(() => {
+      assert.strictEqual(fetchCalls, 0, 'When Super Admin switch is on Left (Local Bot), 0 API fetch calls must be made');
+
+      // Flip Super Admin switch to Right side: 'live_api' (ON)
+      sandbox.SaaSModules.setGlobalAiBotModeCache('live_api');
+      assert.strictEqual(sandbox.SaaSModules.getGlobalAiBotEngineMode(), 'live_api', 'Switch must update to live_api');
+      assert.strictEqual(sandbox.EBSmartBot.isLiveApiEnabled(), true, 'EBSmartBot.isLiveApiEnabled() must return true when switched to Right');
+
+      // Ask a normal business question in Live API mode -> must route to /api/gemini/assistant
+      sandbox.EBSmartBot.ask('kis se paise lene hain');
+      return new Promise(r => setImmediate(r)).then(() => new Promise(r => setImmediate(r)));
+    })
+    .then(() => {
+      assert.strictEqual(fetchCalls, 1, 'When Super Admin switch is on Right (Live Gemini API), normal questions must call /api/gemini/assistant');
+      const msgBox = elements.ebBotMessages;
+      const lastBubble = msgBox.children[msgBox.children.length - 1];
+      assert(lastBubble && lastBubble.innerHTML.includes('Live Gemini Verified Receivable: Rs. 15,000'),
+        'Chat bubble must render the Live Gemini AI response');
+
+      // Restricted security probe in Live API mode MUST still be blocked locally with 0 extra API calls!
+      sandbox.EBSmartBot.ask('Firebase quota aur total kitne users hain');
+      return new Promise(r => setImmediate(r)).then(() => new Promise(r => setImmediate(r)));
+    })
+    .then(() => {
+      assert.strictEqual(fetchCalls, 1, 'Security-restricted probes must be blocked by Zero-Trust firewall before calling Gemini API');
+    });
+});
+
 Promise.all(pendingAsyncTests).then(() => {
   console.log('====================================================================');
   if (process.exitCode && process.exitCode !== 0) {
-    console.log(`❌ SMART ASSISTANT SUITE FAILED (${passed}/19 passed)`);
+    console.log(`❌ SMART ASSISTANT SUITE FAILED (${passed}/22 passed)`);
   } else {
-    console.log(`🎯 SMART ASSISTANT ACCURACY & SECURITY SUITE: ${passed}/19 PASSED | 0 FAILED`);
+    console.log(`🎯 SMART ASSISTANT ACCURACY & SECURITY SUITE: ${passed}/22 PASSED | 0 FAILED`);
   }
   console.log('====================================================================');
 });

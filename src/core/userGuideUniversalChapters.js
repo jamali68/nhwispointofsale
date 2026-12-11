@@ -623,6 +623,61 @@ const UNIVERSAL_CORE_CHAPTERS = [
       }
     ],
     addedInVersion: '5.8.26'
+  },
+  {
+    id: 'fbr_invoicing',
+    moduleId: 'fbr_invoicing',
+    order: 19,
+    group: 'reports-finance',
+    categories: ['all'],
+    roles: ['super-admin', 'owner'],
+    isCore: false,
+    minTier: 'starter_single',
+    readMins: 3,
+    actionUrl: 'fbr-invoicing.html',
+    titleEn: 'FBR / PRA / SRB Digital Invoicing, QR Code & Annex-C Portal',
+    titleUr: 'ایف بی آر / پی آر اے / ایس آر بی ڈیجیٹل ٹیکس انوائسنگ، کیو آر کوڈ اور اینکس سی پورٹل',
+    summaryEn: 'Generate PRAL-compliant FBR (18% GST), PRA (16%), and SRB (13%) invoices with official IRN & QR codes, issue Credit/Debit Notes, upload Bulk CSV invoices, and export monthly Annex-C returns.',
+    summaryUr: 'پی آر اے ایل (PRAL) کے مطابق ایف بی آر، پی آر اے اور ایس آر بی کے مستند کیو آر کوڈ والے بل بنائیں، سیل ریٹرن پر کریڈٹ نوٹ جاری کریں، بلک ایکسل اپلوڈ کریں اور ماہانہ Annex-C ٹیکس ریٹرن ڈاؤن لوڈ کریں۔',
+    whenToUseEn: 'Whenever your store needs official FBR POS Tier-1 / PRAL IRIS 2.0 digital tax invoices, QR verification blocks on A4 or Thermal prints, or monthly Sales Tax Return Annex-C sheets for your tax consultant.',
+    whenToUseUr: 'جب آپ کو اپنے بلز پر ایف بی آر یا صوبائی ٹیکس اتھارٹی کا سرکاری QR کوڈ اور IRN نمبر پرنٹ کرنا ہو یا اپنے ٹیکس وکیل کے لیے ماہانہ Annex-C فائل تیار کرنی ہو۔',
+    steps: [
+      {
+        headingEn: 'Configure Agency NTN, STRN, POSID & Sandbox/Production Mode',
+        headingUr: 'اپنا NTN، STRN، POSID اور سینڈ باکس یا لائیو موڈ سیٹ کریں',
+        detailEn: 'Open FBR / PRA Tax Invoicing -> Tab 5 (Agency Tax Profile), select your authority (FBR 18%, PRA 16%, or SRB 13%), enter your NTN, STRN, and POS Registration ID, and choose Sandbox Testing or Live Production.',
+        detailUr: '"FBR / PRA Tax Invoicing" کھول کر ٹیب 5 (Agency Tax Profile) میں جائیں، اپنی اتھارٹی (FBR / PRA / SRB)، NTN، STRN اور POSID درج کریں اور Sandbox یا Production موڈ منتخب کر کے محفوظ کریں۔'
+      },
+      {
+        headingEn: '1-Click Validate, Auto-Fix HS Codes & Submit to FBR (Online or Offline)',
+        headingUr: 'سنگل کلک پر ایچ ایس کوڈ چیک کریں اور ایف بی آر کو بل بھیجیں',
+        detailEn: 'In Tab 1 (Live Invoices) or Tab 2 (Bulk Excel/CSV), click Submit to FBR. Missing HS Codes and UoM are auto-normalized, and if internet disconnects, invoices queue safely in the Offline Sync Queue.',
+        detailUr: 'ٹیب 1 (Live Invoices) یا ٹیب 2 (Bulk CSV) میں کسی بھی بل پر "Submit FBR" دبائیں۔ سسٹم خودکار HS Code اور UoM درست کرے گا اور انٹرنیٹ نہ ہونے پر بل Offline Queue میں محفوظ کر لے گا۔'
+      },
+      {
+        headingEn: 'Issue Credit Notes on Returns & Export Monthly Annex-C CSV',
+        headingUr: 'واپسی مال پر کریڈٹ نوٹ بنائیں اور ماہانہ Annex-C ڈاؤن لوڈ کریں',
+        detailEn: 'Use Tab 3 to issue official FBR Credit/Debit Notes against sales returns so output GST is reversed, and use Tab 4 (Tax Consultant Portal) to download your 1-click monthly Annex-C CSV.',
+        detailUr: 'ٹیب 3 سے واپسی مال پر باقاعدہ Credit Note جاری کریں تاکہ اضافی ٹیکس واپس ایڈجسٹ ہو سکے، اور ٹیب 4 سے اپنے ٹیکس کنسلٹنٹ کے لیے ماہانہ Annex-C شیٹ ایک کلک پر ڈاؤن لوڈ کریں۔'
+      }
+    ],
+    tipsEn: 'Enable "Auto-Attach Official FBR QR Code & IRN on All Bill Prints" in Tab 5 so every A4 invoice and 58mm/80mm thermal slip automatically prints the scannable FBR QR verification block.',
+    tipsUr: 'ٹیب 5 میں "Auto-Attach Official FBR QR Code" آن رکھیں تاکہ ہر A4 اور تھرمل پرنٹ ہونے والے بل پر خودکار ایف بی آر کا کیو آر کوڈ اور IRN نمبر چھپ جائے۔',
+    faqs: [
+      {
+        qEn: 'Are my PRAL / FBR API tokens safe from browser inspection?',
+        qUr: 'کیا ہمارا ایف بی آر API ٹوکن براؤزر میں محفوظ رہتا ہے؟',
+        aEn: 'Yes. All live PRAL production calls route through the secure server-side proxy so private bearer tokens are never exposed in client-side code.',
+        aUr: 'جی ہاں! تمام لائیو ایف بی آر کالز محفوظ سرور پراکسی کے ذریعے جاتی ہیں اور کوئی خفیہ ٹوکن براؤزر کوڈ میں ظاہر نہیں ہوتا۔'
+      },
+      {
+        qEn: 'How does the system handle Filer vs Non-Filer customers and 3rd Schedule MRP items?',
+        qUr: 'سسٹم فائلر، نان فائلر اور تھرڈ شیڈول (MRP) آئٹمز کا ٹیکس کیسے نکالتا ہے؟',
+        aEn: 'Items set to 3rd Schedule calculate 18% GST on Printed Retail MRP, while Non-Filer / Unregistered wholesale buyers automatically include 4% Further Tax and Section 236G/236H Advance Tax.',
+        aUr: 'تھرڈ شیڈول آئٹمز پر درج شدہ MRP کے مطابق 18% ٹیکس لگتا ہے جبکہ نان فائلر کسٹمر پر خودکار 4% فردر ٹیکس اور 236G/236H ایڈوانس ٹیکس شامل ہو جاتا ہے۔'
+      }
+    ],
+    addedInVersion: '5.8.43'
   }
 ];
 

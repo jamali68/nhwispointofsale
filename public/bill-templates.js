@@ -4631,7 +4631,25 @@ function buildBillHTML(bill, templateIdOrAgency, customSettingsOrCustomer, fourt
         : (typeof DEFAULT_PRINT_SETTINGS !== 'undefined' ? { ...defaultPrintFlags, ...DEFAULT_PRINT_SETTINGS } : defaultPrintFlags);
     const settings = customSettings ? { ...baseSettings, ...customSettings } : baseSettings;
 
-    return template.fn(bill, agency, customer, settings);
+    let rawHtml = template.fn(bill, agency, customer, settings);
+    if (typeof window !== 'undefined' && window.EBFbrTaxEngine && typeof window.EBFbrTaxEngine.renderInvoiceFbrQrBlock === 'function') {
+        try {
+            const fbrQrHtml = window.EBFbrTaxEngine.renderInvoiceFbrQrBlock(bill, agRaw, {
+                isThermal: tId === 'template6',
+                is58: String(settings.thermalWidth || agency.thermalPaperWidth || '80').startsWith('58')
+            });
+            if (fbrQrHtml && !rawHtml.includes('eb-fbr-qr-verification-block') && !rawHtml.includes('eb-fbr-thermal-qr-block')) {
+                if (rawHtml.includes('</body>')) {
+                    rawHtml = rawHtml.replace('</body>', fbrQrHtml + '\n</body>');
+                } else {
+                    rawHtml += fbrQrHtml;
+                }
+            }
+        } catch (err) {
+            // Non-blocking fallback
+        }
+    }
+    return rawHtml;
 }
 
 // Attach globally

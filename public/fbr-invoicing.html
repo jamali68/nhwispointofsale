@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FBR / PRA / SRB Digital Invoicing & Tax Consultant Portal — NH POS</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="panels.css">
+    <link rel="stylesheet" href="dark-theme.css">
+    <script src="theme-sync.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .fbr-hero-banner {
+            background: linear-gradient(135deg, #065f46 0%, #047857 55%, #0f172a 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            box-shadow: 0 8px 24px rgba(6, 95, 70, 0.25);
+        }
+        .fbr-hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .fbr-pill {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ecfdf5;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+        }
+        .fbr-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .fbr-kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+        .dark-theme .fbr-kpi-card {
+            background: #1e293b;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+        .fbr-kpi-lbl {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .fbr-kpi-val {
+            font-size: 21px;
+            font-weight: 900;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+        .dark-theme .fbr-kpi-val { color: #f8fafc; }
+        .fbr-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .fbr-tab-btn {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.15s;
+        }
+        .fbr-tab-btn.active {
+            background: #059669;
+            color: #ffffff;
+            border-color: #059669;
+            box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+        }
+        .dark-theme .fbr-tab-btn {
+            background: #1e293b;
+            color: #cbd5e1;
+            border-color: #334155;
+        }
+        .dark-theme .fbr-tab-btn.active {
+            background: #059669;
+            color: #ffffff;
+        }
+        .fbr-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .dark-theme .fbr-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+        .fbr-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .fbr-table th, .fbr-table td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 10px 8px;
+            text-align: left;
+        }
+        .fbr-table th {
+            background: #f8fafc;
+            color: #334155;
+            font-weight: 800;
+            font-size: 11.5px;
+        }
+        .dark-theme .fbr-table th {
+            background: #0f172a;
+            color: #cbd5e1;
+            border-bottom-color: #334155;
+        }
+        .dark-theme .fbr-table td {
+            border-bottom-color: #334155;
+        }
+        .fbr-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .fbr-status-accepted { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .fbr-status-validated { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .fbr-status-draft { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .fbr-status-rejected { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+    </style>
+</head>
+<body>
+
+<div class="panel-container" id="fbrMainContainer">
+
+    <!-- 🇵🇰 HERO HEADER -->
+    <div class="fbr-hero-banner">
+        <div>
+            <div style="font-size:11.5px; font-weight:800; color:#a7f3d0; letter-spacing:0.6px; text-transform:uppercase;">
+                🇵🇰 PHASE 11 — PAKISTAN DIGITAL TAX COMPLIANCE SUITE
+            </div>
+            <h1 style="margin:4px 0 4px; font-size:22px; font-weight:900;">
+                FBR / PRA / SRB Digital Invoicing &amp; Tax Consultant Hub
+                <span class="eb-ur-sub" style="font-size:15px; color:#d1fae5;">(ایف بی آر، پی آر اے اور ایس آر بی ڈیجیٹل ٹیکس انوائسنگ ہب)</span>
+            </h1>
+            <div style="font-size:12.5px; color:#ecfdf5;">
+                Real-Time PRAL IRIS 2.0 Posting • Live QR &amp; IRN • HS Code &amp; UoM Auto-Validation • Credit Notes • Bulk Excel/CSV • Annex-C Consultant Portal
+            </div>
+            <div class="fbr-hero-badges">
+                <span class="fbr-pill" id="heroAuthorityBadge">🏛️ Authority: FBR (PRAL)</span>
+                <span class="fbr-pill" id="heroEnvBadge">🧪 Mode: SANDBOX</span>
+                <span class="fbr-pill" id="heroCategoryBadge">📂 Active Category Isolated</span>
+                <span class="fbr-pill" id="heroQueueBadge">⚡ Offline Sync Queue: 0</span>
+            </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn" id="btnFlushOfflineQueue" style="background:#10b981; color:#fff; font-weight:800; padding:9px 14px; border-radius:10px; border:none; cursor:pointer;">
+                <i class="fas fa-rotate"></i> Sync Offline Queue <span class="eb-ur-sub">(آف لائن سنک)</span>
+            </button>
+            <button type="button" class="btn" id="btnExportAnnexCQuick" style="background:#ffffff; color:#065f46; font-weight:800; padding:9px 14px; border-radius:10px; border:none; cursor:pointer;">
+                <i class="fas fa-file-csv"></i> Export Annex-C CSV <span class="eb-ur-sub">(ٹیکس ریٹرن ایکسپورٹ)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 📊 ANALYTICS KPI CARDS -->
+    <div class="fbr-kpi-grid">
+        <div class="fbr-kpi-card">
+            <div class="fbr-kpi-lbl">Total Invoices (Active Category) <span class="eb-ur-sub">(کل بلز)</span></div>
+            <div class="fbr-kpi-val" id="kpiTotalBills">0</div>
+        </div>
+        <div class="fbr-kpi-card">
+            <div class="fbr-kpi-lbl">Accepted by FBR / PRA / SRB <span class="eb-ur-sub">(تصدیق شدہ انوائسز)</span></div>
+            <div class="fbr-kpi-val" style="color:#16a34a;" id="kpiAcceptedBills">0</div>
+        </div>
+        <div class="fbr-kpi-card">
+            <div class="fbr-kpi-lbl">Pending / Draft / Offline Queue <span class="eb-ur-sub">(پینڈنگ / ڈرافٹ)</span></div>
+            <div class="fbr-kpi-val" style="color:#d97706;" id="kpiPendingBills">0</div>
+        </div>
+        <div class="fbr-kpi-card">
+            <div class="fbr-kpi-lbl">Total Output Sales Tax <span class="eb-ur-sub">(کل سیلز ٹیکس)</span></div>
+            <div class="fbr-kpi-val" style="color:#0284c7;" id="kpiOutputTax">Rs. 0</div>
+        </div>
+        <div class="fbr-kpi-card">
+            <div class="fbr-kpi-lbl">Further Tax (4%) + 236G/236H <span class="eb-ur-sub">(فردر و ایڈوانس ٹیکس)</span></div>
+            <div class="fbr-kpi-val" style="color:#7c3aed;" id="kpiFurtherAdvTax">Rs. 0</div>
+        </div>
+    </div>
+
+    <!-- 🧭 NAVIGATION TABS -->
+    <div class="fbr-tabs">
+        <button type="button" class="fbr-tab-btn active" data-tab="tabLiveInvoices">
+            <i class="fas fa-file-shield"></i> Live Invoices &amp; 1-Click FBR Post <span class="eb-ur-sub">(لائیو بلز و پوسٹنگ)</span>
+        </button>
+        <button type="button" class="fbr-tab-btn" data-tab="tabBulkUpload">
+            <i class="fas fa-file-excel"></i> Bulk Excel / CSV Invoicing <span class="eb-ur-sub">(بلک ایکسل انوائسنگ)</span>
+        </button>
+        <button type="button" class="fbr-tab-btn" data-tab="tabCreditNotes">
+            <i class="fas fa-rotate-left"></i> Credit / Debit Notes (Returns) <span class="eb-ur-sub">(کریڈٹ نوٹس / واپسی)</span>
+        </button>
+        <button type="button" class="fbr-tab-btn" data-tab="tabConsultantPortal">
+            <i class="fas fa-user-tie"></i> Tax Consultant &amp; Annex-C Portal <span class="eb-ur-sub">(ٹیکس کنسلٹنٹ پورٹل)</span>
+        </button>
+        <button type="button" class="fbr-tab-btn" data-tab="tabTaxProfile">
+            <i class="fas fa-sliders"></i> Tax Profile, POSID &amp; Sandbox Settings <span class="eb-ur-sub">(ٹیکس پروفائل و سیٹنگز)</span>
+        </button>
+    </div>
+
+    <!-- ===================================================================
+         TAB 1: LIVE INVOICES & 1-CLICK FBR / PRA / SRB SUBMISSION
+         =================================================================== -->
+    <div id="tabLiveInvoices" class="fbr-tab-pane">
+        <div class="fbr-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-size:16px; font-weight:900;">
+                        🧾 Invoice Validation &amp; Real-Time FBR / PRA / SRB Posting
+                        <span class="eb-ur-sub">(بل کی تصدیق اور ایف بی آر پوسٹنگ)</span>
+                    </h3>
+                    <div style="font-size:12px; color:#64748b;">
+                        Pre-validates HS Codes, UoM, Buyer NTN/CNIC, and Sale Type Scenarios before generating official IRN &amp; QR Code.
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="filterFbrStatus" style="padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;">
+                        <option value="all">All Statuses (تمام)</option>
+                        <option value="Accepted by FBR">✅ Accepted by FBR</option>
+                        <option value="Draft">📝 Draft / Unposted</option>
+                        <option value="Queued">⏳ Queued Offline</option>
+                    </select>
+                    <button type="button" class="btn" id="btnBatchPostAllDrafts" style="background:#059669; color:#fff; font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer;">
+                        <i class="fas fa-bolt"></i> Post All Pending Invoices to FBR <span class="eb-ur-sub">(تمام بلز پوسٹ کریں)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="fbr-table">
+                    <thead>
+                        <tr>
+                            <th>Bill # &amp; Date</th>
+                            <th>Buyer &amp; NTN/CNIC</th>
+                            <th>HS Code &amp; Scenario</th>
+                            <th>Taxable Value</th>
+                            <th>GST + Further + 236</th>
+                            <th>FBR / PRA / SRB IRN</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fbrInvoicesTableBody">
+                        <tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">Loading invoices...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 2: BULK EXCEL / CSV INVOICING
+         =================================================================== -->
+    <div id="tabBulkUpload" class="fbr-tab-pane" style="display:none;">
+        <div class="fbr-card">
+            <h3 style="margin:0 0 6px; font-size:16px; font-weight:900;">
+                📊 Bulk CSV / Excel Invoice Validator &amp; Batch FBR Poster
+                <span class="eb-ur-sub">(بلک ایکسل / سی ایس وی انوائس پوسٹنگ)</span>
+            </h3>
+            <p style="font-size:12.5px; color:#64748b; margin:0 0 12px;">
+                Upload or paste CSV rows (`billNo,date,customer,ntn,status,item,hsCode,uom,scenario,qty,rate,taxRate`) to auto-validate and batch-post up to 200 invoices at once.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <label class="btn" style="background:#0284c7; color:#fff; font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px; cursor:pointer;">
+                    <i class="fas fa-upload"></i> Upload CSV File (.csv)
+                    <input type="file" id="bulkCsvFileInput" accept=".csv,.txt" style="display:none;">
+                </label>
+                <button type="button" class="btn" id="btnLoadSampleBulkCsv" style="background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px; cursor:pointer;">
+                    <i class="fas fa-wand-magic-sparkles"></i> Load Sample FBR CSV Template
+                </button>
+                <button type="button" class="btn" id="btnRunBulkFbrSubmit" style="background:#059669; color:#fff; font-size:12px; font-weight:800; padding:8px 16px; border-radius:8px; border:none; cursor:pointer;">
+                    <i class="fas fa-cloud-arrow-up"></i> Validate &amp; Batch Post to FBR
+                </button>
+            </div>
+            <textarea id="bulkCsvTextarea" rows="6" placeholder="billNo,date,customer,ntn,status,item,hsCode,uom,scenario,qty,rate,taxRate" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:12px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px;"></textarea>
+            <div id="bulkUploadResultBox" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 3: CREDIT / DEBIT NOTES (SALES RETURNS RECONCILIATION)
+         =================================================================== -->
+    <div id="tabCreditNotes" class="fbr-tab-pane" style="display:none;">
+        <div class="fbr-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div>
+                    <h3 style="margin:0; font-size:16px; font-weight:900;">
+                        🔄 FBR / PRA / SRB Credit &amp; Debit Notes (Sales Returns)
+                        <span class="eb-ur-sub">(سیلز ریٹرن کریڈٹ اور ڈیبٹ نوٹس)</span>
+                    </h3>
+                    <div style="font-size:12px; color:#64748b;">
+                        Reconcile returned goods against original FBR IRN numbers so output tax liability decreases accurately.
+                    </div>
+                </div>
+                <button type="button" class="btn" id="btnCreateQuickCreditNote" style="background:#7c3aed; color:#fff; font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer;">
+                    <i class="fas fa-plus-circle"></i> + Issue FBR Credit Note <span class="eb-ur-sub">(نیا کریڈٹ نوٹ بنائیں)</span>
+                </button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="fbr-table">
+                    <thead>
+                        <tr>
+                            <th>Credit Note # &amp; Date</th>
+                            <th>Customer</th>
+                            <th>Ref Original Invoice IRN</th>
+                            <th>FBR Credit Note IRN</th>
+                            <th>Reversed Taxable</th>
+                            <th>Reversed Tax</th>
+                            <th>Print QR</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fbrCreditNotesBody">
+                        <tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">No Credit Notes issued yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 4: TAX CONSULTANT & MULTI-CLIENT ANNEX-C PORTAL
+         =================================================================== -->
+    <div id="tabConsultantPortal" class="fbr-tab-pane" style="display:none;">
+        <div class="fbr-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div>
+                    <h3 style="margin:0; font-size:16px; font-weight:900;">
+                        👔 Tax Consultant &amp; Chartered Accountant Multi-Client Annex-C Portal
+                        <span class="eb-ur-sub">(ٹیکس کنسلٹنٹ اور ماہانہ Annex-C پورٹل)</span>
+                    </h3>
+                    <div style="font-size:12px; color:#64748b;">
+                        One-click monthly FBR Sales Tax Return Annex-C table, Output Tax summary, Further Tax (4%) &amp; Section 236G/236H statement.
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input type="month" id="consultantTaxMonth" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:700;">
+                    <button type="button" class="btn" id="btnDownloadAnnexCCsv" style="background:#059669; color:#fff; font-size:12px; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer;">
+                        <i class="fas fa-download"></i> Download Annex-C CSV
+                    </button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="fbr-table">
+                    <thead>
+                        <tr>
+                            <th>Sr #</th>
+                            <th>Buyer NTN / CNIC</th>
+                            <th>Buyer Name &amp; Type</th>
+                            <th>Doc Type &amp; No</th>
+                            <th>Date</th>
+                            <th>FBR IRN</th>
+                            <th>HS Code</th>
+                            <th>Taxable Value</th>
+                            <th>Sales Tax</th>
+                            <th>Further Tax</th>
+                            <th>236G/H Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody id="annexCTableBody">
+                        <tr><td colspan="11" style="text-align:center; padding:20px; color:#64748b;">No FBR-accepted invoices found for Annex-C.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 5: TAX PROFILE, POSID, AUTHORITY & SANDBOX/PRODUCTION SETTINGS
+         =================================================================== -->
+    <div id="tabTaxProfile" class="fbr-tab-pane" style="display:none;">
+        <div class="fbr-card">
+            <h3 style="margin:0 0 6px; font-size:16px; font-weight:900;">
+                ⚙️ Agency Tax Profile &amp; Authority Configuration (Isolated per Active Category)
+                <span class="eb-ur-sub">(ایجنسی ٹیکس پروفائل، POSID اور اتھارٹی سیٹنگز)</span>
+            </h3>
+            <p style="font-size:12px; color:#64748b; margin:0 0 14px;">
+                🔒 Security Note: Your PRAL / FBR production API bearer token is protected via server-side proxy (`/.netlify/functions/secure-api`) and is never exposed in public browser bundles.
+            </p>
+
+            <form id="fbrTaxProfileForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Enable FBR/PRA/SRB Digital Invoicing</label>
+                    <select id="cfgFbrEnabled" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="true">🟢 Enabled for Active Category (فعال)</option>
+                        <option value="false">⚪ Disabled for Active Category (غیر فعال)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Tax Authority (وفاقی / صوبائی اتھارٹی)</label>
+                    <select id="cfgFbrAuthority" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="FBR">🇵🇰 FBR Digital Invoicing (PRAL Federal 18%)</option>
+                        <option value="PRA">🏛️ PRA (Punjab Revenue Authority 16%)</option>
+                        <option value="SRB">🏛️ SRB (Sindh Revenue Board 13%)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Environment Mode (موڈ)</label>
+                    <select id="cfgFbrEnvironment" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="sandbox">🧪 Sandbox Testing Mode (PRAL Test)</option>
+                        <option value="production">🚀 Production Live Mode (FBR IRIS 2.0)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Seller NTN (فروخت کنندہ این ٹی این)</label>
+                    <input type="text" id="cfgSellerNtn" placeholder="e.g. 1234567-8" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Seller STRN (سیلز ٹیکس رجسٹریشن نمبر)</label>
+                    <input type="text" id="cfgSellerStrn" placeholder="e.g. 32-77-8761-001-19" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">FBR POS Registration ID (POSID)</label>
+                    <input type="text" id="cfgPosId" placeholder="e.g. 810101" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Default Sale Type Scenario</label>
+                    <select id="cfgDefaultScenario" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="standard_18">Standard Goods (18% GST)</option>
+                        <option value="third_schedule_mrp">3rd Schedule Retail Price (MRP 18%)</option>
+                        <option value="reduced_rate">8th Schedule Reduced Rate (5%)</option>
+                        <option value="zero_rated">5th Schedule Zero-Rated (0%)</option>
+                        <option value="exempt_6th">6th Schedule Tax Exempt</option>
+                        <option value="services_pra_srb">Provincial Services (PRA 16% / SRB 13%)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Advance Tax Section (236G / 236H)</label>
+                    <select id="cfgAdvanceTaxSection" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="none">None (0%)</option>
+                        <option value="236g">Section 236G — Distributor / Wholesaler (0.1% Filer / 0.2% Non-Filer)</option>
+                        <option value="236h">Section 236H — Retailer (0.5% Filer / 1.0% Non-Filer)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">4% Further Tax on Unregistered Buyers</label>
+                    <select id="cfgIncludeFurtherTax" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="false">OFF (Default)</option>
+                        <option value="true">ON (Charge 4% Further Tax to Non-Filers)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Auto-Post to FBR on POS Bill Save</label>
+                    <select id="cfgAutoPostOnBillSave" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="true">🟢 Auto-Post Immediately on Save</option>
+                        <option value="false">⚪ Manual 1-Click Post from Hub</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Print Official FBR QR Code on Bills</label>
+                    <select id="cfgShowQrOnPrints" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-weight:700;">
+                        <option value="true">🟢 Show FBR QR + IRN on A4 &amp; Thermal</option>
+                        <option value="false">⚪ Hide QR Block on Prints</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Backdate Policy (Days Allowed)</label>
+                    <input type="number" id="cfgMaxBackdateDays" min="0" max="90" value="7" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                </div>
+                <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+                    <button type="submit" class="btn" style="background:#059669; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; border:none; cursor:pointer;">
+                        <i class="fas fa-save"></i> Save FBR / PRA / SRB Tax Configuration <span class="eb-ur-sub">(سیٹنگز محفوظ کریں)</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="business-categories.js"></script>
+<script src="saas-modules.js"></script>
+<script src="print-settings.js"></script>
+<script src="bill-templates.js"></script>
+<script src="fbr-tax-engine.js"></script>
+<script src="sidebar.js"></script>
+<script src="fbr-invoicing.js"></script>
+</body>
+</html>

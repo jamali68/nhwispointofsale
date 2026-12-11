@@ -429,6 +429,50 @@
                 </div>
             </div>
 
+            <!-- 🇵🇰 FBR / PRA / SRB TAX COMPLIANCE (HS CODE, UoM & SALE SCENARIO) -->
+            <div id="fbrTaxItemRow" class="form-row" style="background:#f0fdf4; border:1px solid #86efac; padding:10px 12px; border-radius:10px; margin-top:10px;">
+                <div style="width:100%;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <span style="font-size:12.5px; font-weight:800; color:#166534;">🇵🇰 FBR / PRA / SRB Tax Profile (Optional — HS Code, UoM &amp; GST Scenario) <span class="eb-ur-sub">(ایف بی آر ایچ ایس کوڈ اور ٹیکس کی قسم)</span></span>
+                        <a href="fbr-invoicing.html" style="font-size:11px; font-weight:700; color:#0284c7; text-decoration:none;">🛡️ Open FBR Portal &rarr;</a>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                        <div>
+                            <label style="font-size:11px; font-weight:700; color:#14532d; display:block; margin-bottom:2px;">🔢 PCT / HS Code <span class="eb-ur-sub">(ایچ ایس کوڈ)</span></label>
+                            <input type="text" id="itemFbrHsCode" placeholder="Auto (e.g. 1905.3100)" data-eb-ph-en="Auto (e.g. 1905.3100)" data-eb-ph-ur="مثلاً: 1905.3100 (خالی چھوڑیں تو خودکار)" style="width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid #86efac; border-radius:6px; font-size:12px; background:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:700; color:#14532d; display:block; margin-bottom:2px;">📏 FBR Official UoM <span class="eb-ur-sub">(سرکاری یونٹ)</span></label>
+                            <select id="itemFbrUom" style="width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid #86efac; border-radius:6px; font-size:12px; background:#fff;">
+                                <option value="" data-eb-en="Auto Sync from Unit" data-eb-ur="Auto Sync (یونٹ سے خودکار)">Auto Sync from Unit</option>
+                                <option value="PCS" data-eb-en="PCS — Numbers / Pieces" data-eb-ur="PCS — عدد / پیس">PCS — Numbers / Pieces</option>
+                                <option value="CTN" data-eb-en="CTN — Carton / Master Pack" data-eb-ur="CTN — کارٹن / پیٹی">CTN — Carton / Master Pack</option>
+                                <option value="BOX" data-eb-en="BOX — Box / Packet" data-eb-ur="BOX — ڈبہ / باکس">BOX — Box / Packet</option>
+                                <option value="PACK" data-eb-en="PACK — Pack / Strip" data-eb-ur="PACK — پیکٹ / سٹرپ">PACK — Pack / Strip</option>
+                                <option value="KG" data-eb-en="KG — Kilogram" data-eb-ur="KG — کلوگرام">KG — Kilogram</option>
+                                <option value="LTR" data-eb-en="LTR — Litre" data-eb-ur="LTR — لیٹر">LTR — Litre</option>
+                                <option value="SRV" data-eb-en="SRV — Service Unit (PRA/SRB)" data-eb-ur="SRV — سروس یونٹ">SRV — Service Unit (PRA/SRB)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:700; color:#14532d; display:block; margin-bottom:2px;">⚖️ Sale Type Scenario <span class="eb-ur-sub">(ٹیکس شیڈول)</span></label>
+                            <select id="itemFbrScenario" style="width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid #86efac; border-radius:6px; font-size:12px; background:#fff;">
+                                <option value="standard_18" data-eb-en="Standard GST (18%)" data-eb-ur="Standard GST (18% جنرل سیلز ٹیکس)">Standard GST (18%)</option>
+                                <option value="third_schedule_mrp" data-eb-en="3rd Schedule Retail MRP (18%)" data-eb-ur="3rd Schedule Retail MRP (درج شدہ MRP پر 18%)">3rd Schedule Retail MRP (18%)</option>
+                                <option value="reduced_rate" data-eb-en="8th Schedule Reduced Rate (5%/10%)" data-eb-ur="8th Schedule Reduced Rate (کم شرح ٹیکس)">8th Schedule Reduced Rate (5%/10%)</option>
+                                <option value="zero_rated" data-eb-en="5th Schedule Zero-Rated (0%)" data-eb-ur="5th Schedule Zero-Rated (زیرو ریٹڈ 0%)">5th Schedule Zero-Rated (0%)</option>
+                                <option value="exempt_6th" data-eb-en="6th Schedule Exempt (Books/Pharma)" data-eb-ur="6th Schedule Exempt (ٹیکس سے مستثنیٰ)">6th Schedule Exempt (Books/Pharma)</option>
+                                <option value="services_pra_srb" data-eb-en="Provincial Services (PRA 16% / SRB 13%)" data-eb-ur="Provincial Services (صوبائی سروسز ٹیکس)">Provincial Services (PRA 16% / SRB 13%)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:700; color:#14532d; display:block; margin-bottom:2px;">📊 Custom GST Rate % <span class="eb-ur-sub">(ٹیکس شرح %)</span></label>
+                            <input type="number" id="itemFbrTaxRate" min="0" max="100" step="0.1" placeholder="Auto (18% / 0%)" data-eb-ph-en="Auto (18% / 0%)" data-eb-ph-ur="خودکار (18% یا 0%)" style="width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid #86efac; border-radius:6px; font-size:12px; background:#fff;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div style="margin-top:14px;">
                 <button type="submit" class="btn btn-primary" id="saveItemBtn">
                     <i class="fas fa-save"></i> SAVE ITEM TO INVENTORY <span class="eb-ur-sub">(اسٹاک میں محفوظ کریں)</span>

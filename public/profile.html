@@ -494,10 +494,20 @@
         }
     }
 
+    function ebEscHtml(val) {
+        return String(val === undefined || val === null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function renderTemplatePackageNote() {
         const pkgNote = document.getElementById('templatePackageNote');
         if (!pkgNote || !myAgencyObj || !Array.isArray(myAllowedTemplates)) return;
-        const pkgName = (myAgencyObj.packageId || 'Free').toUpperCase();
+        const pkgObj = (window.SaaSModules && window.SaaSModules.SAAS_PACKAGES && window.SaaSModules.SAAS_PACKAGES[myAgencyObj.packageId || 'free']) || null;
+        const pkgName = ebEscHtml((pkgObj && (pkgObj.name || pkgObj.nameEn)) || (myAgencyObj.packageId || 'Free').toUpperCase());
         pkgNote.innerHTML = ebMix(
             `Package: ${pkgName} — Allowed Templates: ${myAllowedTemplates.length} of 11`,
             `پیکیج: ${pkgName} — دستیاب ٹیمپلیٹس: ${myAllowedTemplates.length} از 11`
@@ -510,20 +520,24 @@
         const ag = myAgencyObj;
         subCard.style.display = 'block';
         const state = window.SaaSModules.evaluateAgency(ag);
-        const pkgs = window.SaaSModules.SAAS_PACKAGES;
-        const currentPkg = pkgs[state.tier] || { nameEn: state.tier.toUpperCase() };
+        const pkgs = window.SaaSModules.SAAS_PACKAGES || {};
+        const currentPkg = pkgs[state.tier] || { name: state.tier.toUpperCase(), nameEn: state.tier.toUpperCase() };
+        const currentPkgTitle = currentPkg.name || currentPkg.nameEn || state.tier.toUpperCase();
+        const safePkgTitle = ebEscHtml(currentPkgTitle);
 
-        document.getElementById('subPkgName').innerHTML = (ebIsMix() && currentPkg.nameUr)
-            ? ebCompact(currentPkg.nameEn, currentPkg.nameUr)
-            : currentPkg.nameEn;
+        document.getElementById('subPkgName').innerHTML = (ebIsMix() && currentPkg.nameUr && currentPkg.nameUr !== currentPkgTitle)
+            ? ebCompact(safePkgTitle, ebEscHtml(currentPkg.nameUr))
+            : safePkgTitle;
         document.getElementById('subExpiryDate').innerText = state.expiry;
         document.getElementById('subMonthlyFee').innerHTML = `Rs ${state.fee.toLocaleString()} / ${ebCompact('mo', 'ماہ')}`;
 
         const lim = (ag && ag.customLimits) || (currentPkg && currentPkg.limits) || {};
+        const pkgMods = (currentPkg && currentPkg.allowedModules) || {};
         const unlimTxt = ebT('Unlimited', 'لامحدود');
-        const limBillsStr = (lim.monthlyBills && lim.monthlyBills >= 90000) ? unlimTxt : (lim.monthlyBills || 150);
-        const limItemsStr = (lim.maxItems && lim.maxItems >= 90000) ? unlimTxt : (lim.maxItems || 50);
-        const limBookersStr = lim.maxBookers || 1;
+        const limBillsStr = (lim.monthlyBills && Number(lim.monthlyBills) >= 90000) ? unlimTxt : Number(lim.monthlyBills || 150).toLocaleString();
+        const limItemsStr = (lim.maxItems && Number(lim.maxItems) >= 90000) ? unlimTxt : Number(lim.maxItems || 50).toLocaleString();
+        const bookerDisabledByPkg = pkgMods.booker_orders === false && !(ag && ag.customLimits && Number(ag.customLimits.maxBookers) > 0);
+        const limBookersStr = bookerDisabledByPkg ? `0 (${ebT('OFF', 'آف')})` : (Number(lim.maxBookers) >= 90000 ? unlimTxt : (lim.maxBookers !== undefined ? lim.maxBookers : 1));
         const limitsEl = document.getElementById('subLimitsText');
         if (limitsEl) {
             limitsEl.innerHTML = `${limBillsStr} ${ebCompact('Bills', 'بلز')} • ${limItemsStr} ${ebCompact('Items', 'آئٹمز')} • ${limBookersStr} ${ebCompact('Bookers', 'بکرز')}`;
@@ -538,27 +552,77 @@
             statusEl.innerHTML = `<span style="color:#10b981;">🟢 ${ebCompact(`ACTIVE (${state.daysLeft}d left)`, `فعال (${state.daysLeft} دن باقی)`)}</span>`;
         }
 
-        // Render Modules Badges
+        // Render System Modules & Features Access Badges
+        // 1) Respect Super Admin Global GPS Master Switch (hide gps_tracking completely when OFF)
+        // 2) Include Auto-Reply AI Bot feature badge
+        // 3) Clear green tick (✅) for Allowed vs bold RED lock (🔒) for Locked
         const gridEl = document.getElementById('subModulesGrid');
         if (gridEl) {
             gridEl.innerHTML = '';
-            const mods = window.SaaSModules.MODULES;
+            const globalGpsOn = (typeof window.SaaSModules.isGlobalGpsEnabled === 'function')
+                ? window.SaaSModules.isGlobalGpsEnabled()
+                : false;
+            const mods = window.SaaSModules.MODULES || {};
+
             Object.values(mods).forEach(m => {
+                if (m.id === 'gps_tracking' && !globalGpsOn) {
+                    return; // Completely hidden while Super Admin Global GPS Switch is OFF
+                }
                 const acc = window.SaaSModules.checkModuleAccess(m.id, ag, myRole, ag.permissions);
                 const pill = document.createElement('span');
-                pill.style.cssText = `padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:4px; ${acc.locked ? 'background:#fee2e2; color:#b91c1c; border:1px solid #fecaca;' : 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;'}`;
                 const modName = (ebIsMix() && m.nameUr) ? ebCompact(m.nameEn, m.nameUr) : m.nameEn;
-                pill.innerHTML = acc.locked
-                    ? `<i class="fas fa-lock"></i> ${modName} <small style="opacity:0.8;">(${acc.badgeText || ebT('Locked', 'لاک')})</small>`
-                    : `<i class="fas fa-check"></i> ${modName}`;
+
+                if (acc.locked) {
+                    pill.style.cssText = 'padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:#fef2f2; color:#dc2626; border:1.5px solid #ef4444; cursor:pointer;';
+                    pill.title = ebT('Locked — Click to view upgrade packages', 'لاک ہے — اپ گریڈ پیکیجز دیکھنے کے لیے کلک کریں');
+                    pill.innerHTML = `<i class="fas fa-lock" style="color:#dc2626; font-size:11.5px;"></i> <span>${modName}</span> <small style="color:#b91c1c; font-weight:800;">(${ebT('Locked', 'لاک')})</small>`;
+                    pill.onclick = () => window.SaaSModules.showUpgradeModal(m.id, ag, myUserObj || {});
+                } else {
+                    pill.style.cssText = 'padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:#dcfce7; color:#15803d; border:1.5px solid #22c55e;';
+                    pill.innerHTML = `<i class="fas fa-check-circle" style="color:#16a34a; font-size:12px;"></i> <span>${modName}</span>`;
+                }
                 gridEl.appendChild(pill);
             });
+
+            // 🤖 Auto-Reply AI Bot feature (Training & Live Record Query Assistant)
+            const aiBotPill = document.createElement('span');
+            aiBotPill.style.cssText = 'padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:#dcfce7; color:#15803d; border:1.5px solid #22c55e;';
+            const aiBotLabel = ebIsMix()
+                ? ebCompact('Auto-Reply AI Bot', 'آٹو ریپلائی اے آئی بوٹ')
+                : 'Auto-Reply AI Bot';
+            aiBotPill.innerHTML = `<i class="fas fa-check-circle" style="color:#16a34a; font-size:12px;"></i> <span>🤖 ${aiBotLabel}</span>`;
+            gridEl.appendChild(aiBotPill);
         }
 
         document.getElementById('btnProfileUpgrade').onclick = () => {
-            window.SaaSModules.showUpgradeModal('profit', ag, myUserObj || {});
+            window.SaaSModules.showUpgradeModal('upgrade', ag, myUserObj || {});
         };
     }
+
+    // Live-refresh Subscription Card if Super Admin updates packages or Global GPS Switch in another tab
+    window.addEventListener('eb-global-feature-flags-updated', () => {
+        if (myAgencyObj) renderSubscriptionCard();
+    });
+    window.addEventListener('eb-live-packages-updated', () => {
+        if (myAgencyObj) {
+            renderTemplatePackageNote();
+            renderSubscriptionCard();
+        }
+    });
+    window.addEventListener('storage', (ev) => {
+        if (ev && (ev.key === 'eb_live_packages_v1' || ev.key === 'eb_global_feature_flags_v1')) {
+            if (window.SaaSModules && typeof window.SaaSModules.syncPackagesFromCloud === 'function' && typeof db !== 'undefined') {
+                window.SaaSModules.syncPackagesFromCloud(db).finally(() => {
+                    if (myAgencyObj) {
+                        renderTemplatePackageNote();
+                        renderSubscriptionCard();
+                    }
+                });
+            } else if (myAgencyObj) {
+                renderSubscriptionCard();
+            }
+        }
+    });
 
     function renderLogoStatusText() {
         const status = document.getElementById('logoStatus');
@@ -829,6 +893,10 @@
                     if (document.getElementById('chkShowThankYouNote')) document.getElementById('chkShowThankYouNote').checked = pSet.showThankYouNote !== false;
                     if (document.getElementById('chkShowSignatureAuthorized')) document.getElementById('chkShowSignatureAuthorized').checked = pSet.showSignatureAuthorized !== false;
                     if (document.getElementById('chkShowSignatureCustomer')) document.getElementById('chkShowSignatureCustomer').checked = pSet.showSignatureCustomer !== false;
+
+                    if (window.SaaSModules && typeof window.SaaSModules.syncPackagesFromCloud === 'function') {
+                        await window.SaaSModules.syncPackagesFromCloud(db);
+                    }
 
                     renderTemplatePackageNote();
                     renderSubscriptionCard();

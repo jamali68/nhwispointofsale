@@ -1760,6 +1760,7 @@
 
         // Exact parity with Super Admin's permission modules
         const WEBSITE_MODULE_CATALOG = [
+            { id: 'fbr_invoicing', en: '🇵🇰 FBR / PRA / SRB Digital Tax Invoicing & QR', ur: '🇵🇰 ایف بی آر / پی آر اے / ایس آر بی ڈیجیٹل ٹیکس انوائسنگ اور QR' },
             { id: 'delivery_returns', en: 'Van Dispatch & Delivery Returns', ur: 'وین ڈسپیچ و مال واپسی' },
             { id: 'claims', en: 'Damage, Expire & Claims Hub', ur: 'ڈیمیج، ایکسپائری اور کلیمز' },
             { id: 'expenses', en: 'Daily Expenses & Payroll', ur: 'روزانہ اخراجات و تنخواہ' },
@@ -1785,10 +1786,11 @@
                 fee: 0,
                 limits: { maxBranches: 1, maxItems: 50, monthlyBills: 150, maxBookers: 0 },
                 allowedModules: {
+                    bills: true, customers: true, stock: true, ai_bot: true,
                     booker_orders: false, delivery_returns: false, claims: false,
                     expenses: false, alerts: false, reports: false, profit: false,
                     owner: false, backup: false, session_security: false, multi_agency: false,
-                    gps_tracking: false
+                    fbr_invoicing: false, gps_tracking: false
                 }
             },
             starter_single: {
@@ -1803,10 +1805,11 @@
                 fee: 2000,
                 limits: { maxBranches: 1, maxItems: 500, monthlyBills: 99999, maxBookers: 3 },
                 allowedModules: {
+                    bills: true, customers: true, stock: true, ai_bot: true,
                     booker_orders: true, delivery_returns: true, claims: true,
                     expenses: true, alerts: true, reports: true, profit: true,
                     owner: true, backup: true, session_security: true, multi_agency: false,
-                    gps_tracking: false
+                    fbr_invoicing: true, gps_tracking: false
                 }
             },
             wholesale_dist: {
@@ -1821,10 +1824,11 @@
                 fee: 3500,
                 limits: { maxBranches: 1, maxItems: 1500, monthlyBills: 99999, maxBookers: 6 },
                 allowedModules: {
+                    bills: true, customers: true, stock: true, ai_bot: true,
                     booker_orders: true, delivery_returns: true, claims: true,
                     expenses: true, alerts: true, reports: true, profit: true,
                     owner: true, backup: true, session_security: true, multi_agency: false,
-                    gps_tracking: false
+                    fbr_invoicing: true, gps_tracking: false
                 }
             },
             multi_pro: {
@@ -1839,10 +1843,11 @@
                 fee: 5000,
                 limits: { maxBranches: 3, maxItems: 3000, monthlyBills: 99999, maxBookers: 12 },
                 allowedModules: {
+                    bills: true, customers: true, stock: true, ai_bot: true,
                     booker_orders: true, delivery_returns: true, claims: true,
                     expenses: true, alerts: true, reports: true, profit: true,
                     owner: true, backup: true, session_security: true, multi_agency: true,
-                    gps_tracking: false
+                    fbr_invoicing: true, gps_tracking: false
                 }
             },
             enterprise_multi: {
@@ -1857,10 +1862,11 @@
                 fee: 10000,
                 limits: { maxBranches: 10, maxItems: 99999, monthlyBills: 99999, maxBookers: 50 },
                 allowedModules: {
+                    bills: true, customers: true, stock: true, ai_bot: true,
                     booker_orders: true, delivery_returns: true, claims: true,
                     expenses: true, alerts: true, reports: true, profit: true,
                     owner: true, backup: true, session_security: true, multi_agency: true,
-                    gps_tracking: false
+                    fbr_invoicing: true, gps_tracking: false
                 }
             }
         };
@@ -1929,7 +1935,14 @@
                 if (!showOnWebsite) continue;
 
                 const lim = { ...(def.limits || {}), ...(raw.limits || {}) };
-                const mods = { ...(def.allowedModules || {}), ...(raw.allowedModules || {}) };
+                const mods = {
+                    bills: true,
+                    customers: true,
+                    stock: true,
+                    ai_bot: true,
+                    ...(def.allowedModules || {}),
+                    ...(raw.allowedModules || {})
+                };
 
                 const bookerEnabled = mods.booker_orders !== undefined
                     ? mods.booker_orders === true
@@ -1947,6 +1960,10 @@
                     ? orderVal
                     : (Number.isInteger(defOrder) && defOrder >= 1 ? defOrder : 999);
 
+                const customFeatures = Array.isArray(raw.customFeatures)
+                    ? raw.customFeatures.map(f => String(f || '').trim()).filter(Boolean)
+                    : [];
+
                 list.push({
                     id: raw.id || id,
                     name: raw.name || def.name || id,
@@ -1961,6 +1978,7 @@
                     maxBranches: multiEnabled ? Math.max(1, parseInt(lim.maxBranches, 10) || 1) : 0,
                     monthlyBills: Math.max(1, parseInt(lim.monthlyBills, 10) || 150),
                     maxItems: Math.max(1, parseInt(lim.maxItems, 10) || 50),
+                    customFeatures: customFeatures,
                     allowedModules: {
                         ...mods,
                         booker_orders: bookerEnabled,
@@ -2032,25 +2050,45 @@
                     ? (isUr ? 'لامحدود اسٹاک آئٹمز' : 'Unlimited Stock Items')
                     : (isUr ? `${pkg.maxItems.toLocaleString()} اسٹاک آئٹمز` : `Up to ${pkg.maxItems.toLocaleString()} Stock Items`);
 
+                const mods = pkg.allowedModules || {};
+                const coreLines = [];
+                if (mods.bills !== false) {
+                    coreLines.push(`<li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'تیز رفتار POS بلنگ اور آف لائن PWA' : 'Fast POS Billing & Offline PWA'}</strong></li>`);
+                }
+                if (mods.customers !== false) {
+                    coreLines.push(`<li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'کسٹمر کھاتہ اور کریڈٹ لیجر' : 'Customer Khata & Credit Ledger'}</strong></li>`);
+                }
+                if (mods.stock !== false) {
+                    coreLines.push(`<li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'اسٹاک، بارکوڈ اور انوینٹری مینیجر' : 'Stock, Barcode & Inventory Manager'}</strong></li>`);
+                }
+                if (mods.ai_bot !== false) {
+                    coreLines.push(`<li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'بلٹ ان آٹو ریپلائی اے آئی بوٹ (ٹریننگ و ریکارڈز)' : 'Built-in Auto-Reply AI Bot (Training & Record Queries)'}</strong></li>`);
+                }
+
+                // STRICT SUPER ADMIN RULE: Show ONLY allowed options with a green tick (✅) — hide disallowed options!
                 const bookerLine = pkg.bookerEnabled
                     ? `<li><i class="fas fa-check-circle"></i> <strong>${isUr ? `${pkg.maxBookers} فیلڈ آرڈر بکر اور آرڈر ڈسپیچ` : `Up to ${pkg.maxBookers} Field Order ${pkg.maxBookers > 1 ? 'Bookers' : 'Booker'} & Dispatch`}</strong></li>`
-                    : `<li class="disabled"><i class="fas fa-times-circle"></i> <span>${isUr ? 'فیلڈ آرڈر بکرز اور ڈسپیچ' : 'Field Order Bookers & Dispatch'}</span></li>`;
+                    : '';
 
                 const multiLine = pkg.multiEnabled
                     ? `<li><i class="fas fa-check-circle"></i> <strong>${isUr ? `ملٹی ایجنسی ہب (${pkg.maxBranches} برانچز)` : `Multi-Agency Hub (${pkg.maxBranches} ${pkg.maxBranches > 1 ? 'Branches' : 'Branch'})`}</strong></li>`
-                    : `<li class="disabled"><i class="fas fa-times-circle"></i> <span>${isUr ? 'ملٹی ایجنسی / ملٹی برانچ ہب' : 'Multi-Agency / Multi-Branch Hub'}</span></li>`;
+                    : '';
 
                 const visibleWebsiteModules = globalGpsEnabled
                     ? WEBSITE_MODULE_CATALOG
                     : WEBSITE_MODULE_CATALOG.filter(m => m.id !== 'gps_tracking');
 
-                const moduleLines = visibleWebsiteModules.map(mod => {
-                    const enabled = pkg.allowedModules && pkg.allowedModules[mod.id] === true;
-                    const lbl = isUr ? mod.ur : mod.en;
-                    return enabled
-                        ? `<li><i class="fas fa-check-circle"></i> <span>${escapeLandingHtml(lbl)}</span></li>`
-                        : `<li class="disabled"><i class="fas fa-times-circle"></i> <span>${escapeLandingHtml(lbl)}</span></li>`;
-                }).join('');
+                const moduleLines = visibleWebsiteModules
+                    .filter(mod => mods[mod.id] === true)
+                    .map(mod => {
+                        const lbl = isUr ? mod.ur : mod.en;
+                        return `<li><i class="fas fa-check-circle"></i> <span>${escapeLandingHtml(lbl)}</span></li>`;
+                    })
+                    .join('');
+
+                const customFeatureLines = (Array.isArray(pkg.customFeatures) ? pkg.customFeatures : [])
+                    .map(line => `<li><i class="fas fa-check-circle"></i> <span>${escapeLandingHtml(line)}</span></li>`)
+                    .join('');
 
                 const ctaLabel = isFree
                     ? (isUr ? 'ابھی مفت سائن اپ کریں' : 'Sign Up Free')
@@ -2095,24 +2133,26 @@
                             <span class="plan-limit-lbl">${isUr ? 'اسٹاک آئٹمز' : 'Stock Items'}</span>
                             <span class="plan-limit-val">✅ ${escapeLandingHtml(formatLimitNum(pkg.maxItems, isUr))}</span>
                         </div>
-                        <div class="plan-limit-box ${pkg.bookerEnabled ? '' : 'off'}">
+                        ${pkg.bookerEnabled ? `
+                        <div class="plan-limit-box">
                             <span class="plan-limit-lbl">${isUr ? 'آرڈر بکرز' : 'Order Bookers'}</span>
-                            <span class="plan-limit-val">${pkg.bookerEnabled ? `✅ ${pkg.maxBookers}` : (isUr ? '❌ شامل نہیں' : '❌ OFF')}</span>
-                        </div>
-                        <div class="plan-limit-box ${pkg.multiEnabled ? '' : 'off'}">
+                            <span class="plan-limit-val">✅ ${pkg.maxBookers}</span>
+                        </div>` : ''}
+                        ${pkg.multiEnabled ? `
+                        <div class="plan-limit-box">
                             <span class="plan-limit-lbl">${isUr ? 'ملٹی ایجنسی' : 'Multi-Agency'}</span>
-                            <span class="plan-limit-val">${pkg.multiEnabled ? `✅ ${pkg.maxBranches}` : (isUr ? '❌ شامل نہیں' : '❌ OFF')}</span>
-                        </div>
+                            <span class="plan-limit-val">✅ ${pkg.maxBranches}</span>
+                        </div>` : ''}
                     </div>
 
                     <ul class="plan-features-list">
-                        <li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'تیز رفتار POS بلنگ، کھاتہ اور آف لائن PWA' : 'Fast POS Billing, Customer Khata & Offline PWA'}</strong></li>
-                        <li><i class="fas fa-check-circle"></i> <strong>${isUr ? 'بلٹ ان آٹو ریپلائی اے آئی بوٹ (ٹریننگ و ریکارڈز)' : 'Built-in Auto-Reply AI Bot (Training & Record Queries)'}</strong></li>
                         <li><i class="fas fa-check-circle"></i> <strong>${escapeLandingHtml(billsLabel)}</strong></li>
                         <li><i class="fas fa-check-circle"></i> <strong>${escapeLandingHtml(itemsLabel)}</strong></li>
+                        ${coreLines.join('')}
                         ${bookerLine}
                         ${multiLine}
                         ${moduleLines}
+                        ${customFeatureLines}
                     </ul>
 
                     <a href="auth.html?mode=signup&plan=${encodeURIComponent(pkg.id)}" class="${pkg.featured ? 'btn-primary' : 'btn-outline'}" style="text-align:center; justify-content:center; width:100%;">

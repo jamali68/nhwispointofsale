@@ -44,6 +44,14 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
         document.head.appendChild(script);
     }
 
+    // Inject fbr-tax-engine.js dynamically if not present (for QR/IRN rendering on bills & offline sync queue)
+    if (!window.EBFbrTaxEngine && !document.getElementById('eb-fbr-tax-engine-script')) {
+        const fbrScript = document.createElement('script');
+        fbrScript.id = 'eb-fbr-tax-engine-script';
+        fbrScript.src = 'fbr-tax-engine.js';
+        document.head.appendChild(fbrScript);
+    }
+
     // Inject smart-assistant.js dynamically (Store-scoped Offline Smart Assistant Bot — never on auth/landing/super-admin)
     const __ebPageFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
     if (__ebPageFile !== 'auth.html' && __ebPageFile !== 'landing.html' && __ebPageFile !== 'admin.html' && !window.EBSmartBot && !document.getElementById('eb-smart-assistant-script')) {
@@ -55,6 +63,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
 
     function getModuleIdFromUrl(url) {
         if (!url) return null;
+        if (url.includes('fbr-invoicing.html')) return 'fbr_invoicing';
         if (url.includes('profit.html')) return 'profit';
         if (url.includes('multi-agency.html')) return 'multi_agency';
         if (url.includes('delivery-returns.html')) {
@@ -154,6 +163,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
                 { icon: 'fa-user-friends', text: 'Customers <span class="ur-sub">(گاہک و کھاتہ)</span>', url: 'customers.html', roles: ['super-admin', 'owner', 'booker'] },
                 { icon: 'fa-user-plus', text: '+ Add New Customer <span class="ur-sub">(نیا گاہک بنائیں)</span>', url: 'customers.html?action=new', roles: ['super-admin', 'owner', 'booker'] },
                 { icon: 'fa-boxes-stacked', text: 'Stock Manager <span class="ur-sub">(اسٹاک و گودام)</span>', url: 'stock.html', roles: ['super-admin', 'owner'] },
+                { icon: 'fa-file-shield', text: 'FBR / PRA Tax Invoicing <span class="ur-sub">(ایف بی آر ڈیجیٹل ٹیکس بلنگ)</span>', url: 'fbr-invoicing.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-wallet', text: 'Daily Expenses <span class="ur-sub">(روزانہ اخراجات)</span>', url: 'expenses.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-bell', text: 'Low Stock Alerts <span class="ur-sub">(کم اسٹاک الرٹس)</span>', url: 'alerts.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-network-wired', text: 'Multi-Agency Hub <span class="ur-sub">(ملٹی ایجنسی کنٹرول)</span>', url: 'multi-agency.html', roles: ['super-admin', 'owner'] },

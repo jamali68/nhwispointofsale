@@ -796,7 +796,7 @@
             </div>
 
             <!-- 📍 GLOBAL SUPER ADMIN MASTER SWITCH: GPS LIVE TRACKING (DEFAULT OFF) -->
-            <div id="globalGpsMasterCard" style="margin-bottom:18px; padding:16px 18px; border-radius:14px; border:1.5px solid #fecaca; background:linear-gradient(135deg,#fff7f7 0%,#fef2f2 100%); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+            <div id="globalGpsMasterCard" style="margin-bottom:14px; padding:16px 18px; border-radius:14px; border:1.5px solid #fecaca; background:linear-gradient(135deg,#fff7f7 0%,#fef2f2 100%); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
                 <div style="flex:1 1 320px; min-width:0;">
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;">
                         <span style="font-size:15px; font-weight:900; color:#0f172a; display:inline-flex; align-items:center; gap:7px;">
@@ -818,6 +818,39 @@
                         <input type="checkbox" id="globalGpsMasterToggle" onchange="toggleGlobalGpsMasterSwitch(this.checked)" style="width:18px; height:18px; accent-color:#10b981; cursor:pointer;">
                         <span id="globalGpsToggleLabel">GPS Tracking: OFF</span>
                     </label>
+                </div>
+            </div>
+
+            <!-- 🤖 GLOBAL SUPER ADMIN DUAL-SIDE MASTER SWITCH: AI BOT ENGINE (LEFT: LOCAL BOT | RIGHT: LIVE GEMINI API) -->
+            <div id="globalAiBotModeCard" style="margin-bottom:18px; padding:16px 18px; border-radius:14px; border:1.5px solid #bae6fd; background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                <div style="flex:1 1 320px; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;">
+                        <span style="font-size:15px; font-weight:900; color:#0f172a; display:inline-flex; align-items:center; gap:7px;">
+                            <i class="fas fa-robot" id="globalAiBotModeIcon" style="color:#0284c7;"></i>
+                            <span data-eb-en="Global AI Bot Engine Switch (Local Bot vs Live Gemini API)" data-eb-ur="گلوبل اے آئی بوٹ انجن سوئچ (لوکل بوٹ بمقابلہ لائیو جیمنائی API)">Global AI Bot Engine Switch (Local Bot vs Live Gemini API)</span>
+                        </span>
+                        <span id="globalAiBotStatusPill" style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;">
+                            🤖 Left: Local Offline Bot Active
+                        </span>
+                    </div>
+                    <div id="globalAiBotModeHint" style="font-size:12px; color:#475569; line-height:1.55;">
+                        <span data-eb-en="Left Side (OFF): Uses the built-in 100% Local Offline Smart Bot (0 API calls). Right Side (ON): Routes questions live through the server-side Google Gemini API proxy while keeping active-store figures and security protections intact." data-eb-ur="بائیں طرف (OFF / لوکل بوٹ): بلٹ ان لوکل آف لائن بوٹ کام کرے گا۔ دائیں طرف (ON / لائیو API): سوالات سرور کے ذریعے لائیو گوگل Gemini API سے حل ہوں گے اور اسٹور سیکیورٹی برقرار رہے گی۔">
+                            Left Side (OFF): Uses the built-in 100% Local Offline Smart Bot (0 API calls). Right Side (ON): Routes questions live through the server-side Google Gemini API proxy while keeping active-store figures and security protections intact.
+                        </span>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0; background:#ffffff; border:1.5px solid #cbd5e1; padding:6px; border-radius:12px; box-shadow:0 2px 8px rgba(15,23,42,0.06);">
+                    <button type="button" id="btnAiBotModeLocal" onclick="setGlobalAiBotEngineMode('local')" style="border:none; padding:8px 13px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer; background:#0284c7; color:#ffffff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fas fa-microchip"></i>
+                        <span data-eb-en="⬅️ Local Bot (OFF)" data-eb-ur="⬅️ لوکل بوٹ (OFF)">⬅️ Local Bot (OFF)</span>
+                    </button>
+                    <label style="display:inline-flex; align-items:center; padding:0 4px; cursor:pointer;" title="Left: Local Bot | Right: Live Gemini API">
+                        <input type="checkbox" id="globalAiBotModeToggle" onchange="setGlobalAiBotEngineMode(this.checked ? 'live_api' : 'local')" style="width:18px; height:18px; accent-color:#059669; cursor:pointer;">
+                    </label>
+                    <button type="button" id="btnAiBotModeLiveApi" onclick="setGlobalAiBotEngineMode('live_api')" style="border:none; padding:8px 13px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer; background:#f1f5f9; color:#475569; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fas fa-bolt"></i>
+                        <span data-eb-en="Live Gemini API (ON) ➡️" data-eb-ur="لائیو API آن ➡️">Live Gemini API (ON) ➡️</span>
+                    </button>
                 </div>
             </div>
 
@@ -1165,7 +1198,12 @@
     }
 
     const ADMIN_PACKAGE_MODULE_DEFS = [
-        { id: 'booker_orders', label: '📋 Booker Orders', labelUr: 'بکر آرڈرز' },
+        { id: 'bills', label: '🧾 Fast POS Billing & Offline PWA', labelUr: 'تیز رفتار POS بلنگ', defaultOn: true },
+        { id: 'customers', label: '📒 Customer Khata & Ledger', labelUr: 'کسٹمر کھاتہ و لیجر', defaultOn: true },
+        { id: 'stock', label: '📦 Stock & Inventory Manager', labelUr: 'اسٹاک و انوینٹری مینیجر', defaultOn: true },
+        { id: 'ai_bot', label: '🤖 Built-in Auto-Reply AI Bot', labelUr: 'آٹو ریپلائی اے آئی بوٹ', defaultOn: true },
+        { id: 'fbr_invoicing', label: '🇵🇰 FBR / PRA / SRB Tax Invoicing & QR', labelUr: 'ایف بی آر / پی آر اے ڈیجیٹل ٹیکس انوائسنگ' },
+        { id: 'booker_orders', label: '📋 Booker Orders & Dispatch', labelUr: 'بکر آرڈرز و ڈسپیچ' },
         { id: 'delivery_returns', label: '🚚 Van Dispatch & Return', labelUr: 'وین ڈسپیچ و واپسی' },
         { id: 'claims', label: '⚠️ Damage & Claims', labelUr: 'ڈیمیج و کلیمز' },
         { id: 'expenses', label: '💸 Daily Expenses & Payroll', labelUr: 'اخراجات و تنخواہ' },
@@ -1180,7 +1218,7 @@
     ];
 
     const CORE_ALWAYS_MODULES = {
-        dashboard: true, bills: true, customers: true, stock: true, settings: true
+        dashboard: true, bills: true, customers: true, stock: true, settings: true, ai_bot: true
     };
 
     // Master Default Packages (Fallbacks & Initial Seed)
@@ -1202,7 +1240,7 @@
                 booker_orders: false, delivery_returns: false, claims: false,
                 expenses: false, alerts: false, reports: false, profit: false,
                 owner: false, backup: false, session_security: false, multi_agency: false,
-                gps_tracking: false
+                fbr_invoicing: false, gps_tracking: false
             }
         },
         starter_single: {
@@ -1222,7 +1260,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: false,
-                gps_tracking: false
+                fbr_invoicing: true, gps_tracking: false
             }
         },
         wholesale_dist: {
@@ -1242,7 +1280,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: false,
-                gps_tracking: false
+                fbr_invoicing: true, gps_tracking: false
             }
         },
         multi_pro: {
@@ -1262,7 +1300,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                fbr_invoicing: true, gps_tracking: false
             }
         },
         enterprise_multi: {
@@ -1282,7 +1320,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                fbr_invoicing: true, gps_tracking: false
             }
         }
     };
@@ -1375,17 +1413,25 @@
     const PUBLIC_CATALOG_FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/multipos-ed91a/databases/ai-studio-easybillgenerato-0535e337-76c9-4074-94fd-1110aeb05cef/documents/packages/public_catalog';
     const PUBLIC_FEATURE_FLAGS_FIRESTORE_URL = 'https://firestore.googleapis.com/v1/projects/multipos-ed91a/databases/ai-studio-easybillgenerato-0535e337-76c9-4074-94fd-1110aeb05cef/documents/packages/public_feature_flags';
     let globalGpsEnabled = false;
+    let globalAiBotLiveApiEnabled = false;
 
-    function mirrorGlobalFeatureFlagsToCache(enabled, updatedAt) {
+    function mirrorGlobalFeatureFlagsToCache(enabled, updatedAt, aiLiveOverride) {
         const nextVal = enabled === true;
+        const nextAiLive = typeof aiLiveOverride === 'boolean' ? aiLiveOverride : (globalAiBotLiveApiEnabled === true);
+        const nextMode = nextAiLive ? 'live_api' : 'local';
         try {
             localStorage.setItem(GLOBAL_FEATURE_FLAGS_CACHE_KEY, JSON.stringify({
                 gpsGlobalEnabled: nextVal,
+                aiBotLiveApiEnabled: nextAiLive,
+                aiBotEngineMode: nextMode,
                 updatedAt: updatedAt || new Date().toISOString()
             }));
         } catch (_) {}
         if (window.SaaSModules && typeof window.SaaSModules.setGlobalGpsEnabledCache === 'function') {
             window.SaaSModules.setGlobalGpsEnabledCache(nextVal, updatedAt);
+        }
+        if (window.SaaSModules && typeof window.SaaSModules.setGlobalAiBotModeCache === 'function') {
+            window.SaaSModules.setGlobalAiBotModeCache(nextAiLive, updatedAt);
         }
     }
 
@@ -1416,10 +1462,48 @@
         }
     }
 
+    function updateGlobalAiBotModeUI(liveApiEnabled) {
+        const isLiveApi = liveApiEnabled === true;
+        const card = document.getElementById('globalAiBotModeCard');
+        const icon = document.getElementById('globalAiBotModeIcon');
+        const pill = document.getElementById('globalAiBotStatusPill');
+        const chk = document.getElementById('globalAiBotModeToggle');
+        const btnLocal = document.getElementById('btnAiBotModeLocal');
+        const btnLive = document.getElementById('btnAiBotModeLiveApi');
+
+        if (chk) chk.checked = isLiveApi;
+        if (card) {
+            card.style.borderColor = isLiveApi ? '#86efac' : '#bae6fd';
+            card.style.background = isLiveApi
+                ? 'linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%)'
+                : 'linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%)';
+        }
+        if (icon) icon.style.color = isLiveApi ? '#059669' : '#0284c7';
+        if (pill) {
+            pill.style.background = isLiveApi ? '#dcfce7' : '#e0f2fe';
+            pill.style.color = isLiveApi ? '#15803d' : '#0369a1';
+            pill.style.borderColor = isLiveApi ? '#86efac' : '#7dd3fc';
+            pill.textContent = isLiveApi
+                ? ebT('⚡ Right: Live Google Gemini API Active', '⚡ دائیں: لائیو گوگل Gemini API فعال')
+                : ebT('🤖 Left: Local Offline Bot Active', '🤖 بائیں: لوکل آف لائن بوٹ فعال');
+        }
+        if (btnLocal) {
+            btnLocal.style.background = !isLiveApi ? '#0284c7' : '#f1f5f9';
+            btnLocal.style.color = !isLiveApi ? '#ffffff' : '#475569';
+            btnLocal.style.boxShadow = !isLiveApi ? '0 3px 8px rgba(2,132,199,0.28)' : 'none';
+        }
+        if (btnLive) {
+            btnLive.style.background = isLiveApi ? '#059669' : '#f1f5f9';
+            btnLive.style.color = isLiveApi ? '#ffffff' : '#475569';
+            btnLive.style.boxShadow = isLiveApi ? '0 3px 8px rgba(5,150,105,0.28)' : 'none';
+        }
+    }
+
     async function publishPublicFeatureFlagsToNamedDb(payload) {
         try {
             if (!auth || !auth.currentUser) return false;
             const idToken = await auth.currentUser.getIdToken();
+            const isLiveApi = payload.aiBotLiveApiEnabled === true;
             const res = await fetch(PUBLIC_FEATURE_FLAGS_FIRESTORE_URL, {
                 method: 'PATCH',
                 headers: {
@@ -1430,6 +1514,8 @@
                     fields: {
                         _isSystemDoc: { booleanValue: true },
                         gpsGlobalEnabled: { booleanValue: payload.gpsGlobalEnabled === true },
+                        aiBotLiveApiEnabled: { booleanValue: isLiveApi },
+                        aiBotEngineMode: { stringValue: isLiveApi ? 'live_api' : 'local' },
                         updatedAt: { stringValue: String(payload.updatedAt || new Date().toISOString()) },
                         updatedBy: { stringValue: String(payload.updatedBy || 'super-admin') }
                     }
@@ -1443,13 +1529,15 @@
     }
 
     async function loadGlobalFeatureFlags() {
-        let resolved = false;
+        let resolvedGps = false;
+        let resolvedAiLive = false;
         let updatedAt = '';
         try {
             const doc = await db.collection('packages').doc('public_feature_flags').get();
             if (doc.exists) {
                 const d = doc.data() || {};
-                resolved = d.gpsGlobalEnabled === true;
+                resolvedGps = d.gpsGlobalEnabled === true;
+                resolvedAiLive = Boolean(d.aiBotLiveApiEnabled === true || d.aiBotEngineMode === 'live_api');
                 updatedAt = d.updatedAt || '';
             } else {
                 // Check named DB fallback before defaulting to OFF (false)
@@ -1457,8 +1545,15 @@
                     const res = await fetch(PUBLIC_FEATURE_FLAGS_FIRESTORE_URL, { cache: 'no-store' });
                     if (res.ok) {
                         const json = await res.json();
-                        if (json && json.fields && json.fields.gpsGlobalEnabled && 'booleanValue' in json.fields.gpsGlobalEnabled) {
-                            resolved = Boolean(json.fields.gpsGlobalEnabled.booleanValue);
+                        if (json && json.fields) {
+                            if (json.fields.gpsGlobalEnabled && 'booleanValue' in json.fields.gpsGlobalEnabled) {
+                                resolvedGps = Boolean(json.fields.gpsGlobalEnabled.booleanValue);
+                            }
+                            if (json.fields.aiBotLiveApiEnabled && 'booleanValue' in json.fields.aiBotLiveApiEnabled) {
+                                resolvedAiLive = Boolean(json.fields.aiBotLiveApiEnabled.booleanValue);
+                            } else if (json.fields.aiBotEngineMode && json.fields.aiBotEngineMode.stringValue) {
+                                resolvedAiLive = json.fields.aiBotEngineMode.stringValue === 'live_api';
+                            }
                         }
                     }
                 } catch (_) {}
@@ -1466,9 +1561,11 @@
         } catch (e) {
             console.warn('Load global feature flags note:', e && e.message ? e.message : e);
         }
-        globalGpsEnabled = resolved;
-        mirrorGlobalFeatureFlagsToCache(globalGpsEnabled, updatedAt);
+        globalGpsEnabled = resolvedGps;
+        globalAiBotLiveApiEnabled = resolvedAiLive;
+        mirrorGlobalFeatureFlagsToCache(globalGpsEnabled, updatedAt, globalAiBotLiveApiEnabled);
         updateGlobalGpsMasterUI(globalGpsEnabled);
+        updateGlobalAiBotModeUI(globalAiBotLiveApiEnabled);
     }
 
     async function toggleGlobalGpsMasterSwitch(nextEnabled) {
@@ -1479,6 +1576,8 @@
         const payload = {
             _isSystemDoc: true,
             gpsGlobalEnabled: nextVal,
+            aiBotLiveApiEnabled: globalAiBotLiveApiEnabled === true,
+            aiBotEngineMode: globalAiBotLiveApiEnabled ? 'live_api' : 'local',
             updatedAt: new Date().toISOString(),
             updatedBy: (auth && auth.currentUser && auth.currentUser.email) || 'super-admin'
         };
@@ -1495,7 +1594,7 @@
             globalGpsEnabled = nextVal;
             const savedPublic = await publishPublicFeatureFlagsToNamedDb(payload);
             await publishPublicPackagesCatalog(allLoadedPackages);
-            mirrorGlobalFeatureFlagsToCache(globalGpsEnabled, payload.updatedAt);
+            mirrorGlobalFeatureFlagsToCache(globalGpsEnabled, payload.updatedAt, globalAiBotLiveApiEnabled);
             updateGlobalGpsMasterUI(globalGpsEnabled);
 
             if (!savedDefault && !savedPublic) {
@@ -1520,6 +1619,66 @@
         }
     }
     window.toggleGlobalGpsMasterSwitch = toggleGlobalGpsMasterSwitch;
+
+    async function setGlobalAiBotEngineMode(targetModeOrBool) {
+        const nextLive = targetModeOrBool === true || String(targetModeOrBool || '').toLowerCase() === 'live_api';
+        const nextMode = nextLive ? 'live_api' : 'local';
+        const chk = document.getElementById('globalAiBotModeToggle');
+        const btnLocal = document.getElementById('btnAiBotModeLocal');
+        const btnLive = document.getElementById('btnAiBotModeLiveApi');
+        if (chk) chk.disabled = true;
+        if (btnLocal) btnLocal.disabled = true;
+        if (btnLive) btnLive.disabled = true;
+
+        const payload = {
+            _isSystemDoc: true,
+            gpsGlobalEnabled: globalGpsEnabled === true,
+            aiBotLiveApiEnabled: nextLive,
+            aiBotEngineMode: nextMode,
+            updatedAt: new Date().toISOString(),
+            updatedBy: (auth && auth.currentUser && auth.currentUser.email) || 'super-admin'
+        };
+
+        try {
+            let savedDefault = false;
+            try {
+                await db.collection('packages').doc('public_feature_flags').set(payload, { merge: true });
+                savedDefault = true;
+            } catch (dbErr) {
+                console.warn('Default DB AI Bot mode write warning:', dbErr && dbErr.message ? dbErr.message : dbErr);
+            }
+
+            globalAiBotLiveApiEnabled = nextLive;
+            const savedPublic = await publishPublicFeatureFlagsToNamedDb(payload);
+            await publishPublicPackagesCatalog(allLoadedPackages);
+            mirrorGlobalFeatureFlagsToCache(globalGpsEnabled, payload.updatedAt, globalAiBotLiveApiEnabled);
+            updateGlobalAiBotModeUI(globalAiBotLiveApiEnabled);
+
+            if (!savedDefault && !savedPublic) {
+                throw new Error('Could not sync AI Bot mode switch to Cloud Firestore.');
+            }
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                timer: 2600,
+                showConfirmButton: false,
+                icon: 'success',
+                title: nextLive
+                    ? ebT('⚡ AI Bot Switched to Right: Live Google Gemini API ON', '⚡ اے آئی بوٹ دائیں طرف سیٹ: لائیو گوگل Gemini API آن ہو گیا')
+                    : ebT('🤖 AI Bot Switched to Left: Local Offline Bot Active', '🤖 اے آئی بوٹ بائیں طرف سیٹ: لوکل آف لائن بوٹ فعال ہو گیا')
+            });
+        } catch (err) {
+            updateGlobalAiBotModeUI(globalAiBotLiveApiEnabled);
+            Swal.fire(ebT('Sync Failed', 'سنک ناکام'), (err && err.message) || 'Unknown error', 'error');
+        } finally {
+            if (chk) chk.disabled = false;
+            if (btnLocal) btnLocal.disabled = false;
+            if (btnLive) btnLive.disabled = false;
+        }
+    }
+    window.setGlobalAiBotEngineMode = setGlobalAiBotEngineMode;
+    window.toggleGlobalAiBotEngineMode = setGlobalAiBotEngineMode;
 
     function escapePkgHtml(str) {
         return String(str == null ? '' : str)
@@ -1554,6 +1713,8 @@
                     fields: {
                         packagesJson: { stringValue: JSON.stringify(pkgsObj || {}) },
                         gpsGlobalEnabled: { booleanValue: globalGpsEnabled === true },
+                        aiBotLiveApiEnabled: { booleanValue: globalAiBotLiveApiEnabled === true },
+                        aiBotEngineMode: { stringValue: globalAiBotLiveApiEnabled ? 'live_api' : 'local' },
                         updatedAt: { stringValue: nowIso },
                         updatedBy: { stringValue: String(auth.currentUser.email || 'super-admin') }
                     }
@@ -2360,12 +2521,11 @@
                     <input type="number" class="lim-branches" min="${isMultiModOn ? 1 : 0}" max="50" value="${branchesVal}" ${isMultiModOn ? '' : 'disabled'} style="width:100%; box-sizing:border-box; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:800; color:#0f172a;">
                 </div>
 
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; margin-bottom:12px;">
-                    <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:6px; display:flex; justify-content:space-between;">
-                        <span>🧩 Package Modules (Live on Website ✅/❌):</span>
-                        ${urHint('ماڈیولز')}
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; margin-bottom:10px;">
+                    <div style="font-size:11px; font-weight:800; color:#0f172a; margin-bottom:6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+                        <span>🧩 ${ebMix('Package Options (Tick ✅ = Allow & Show on Landing Page / Untick = Hide):', 'پیکیج آپشنز (ٹک = ویب سائٹ پر شو / ان ٹک = غائب):')}</span>
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; font-size:11px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px;">
                         ${ADMIN_PACKAGE_MODULE_DEFS.map(m => {
                             const isChecked = m.id === 'gps_tracking'
                                 ? pkgMods[m.id] === true
@@ -2373,12 +2533,25 @@
                                     ? isBookerModOn
                                     : (m.id === 'multi_agency'
                                         ? isMultiModOn
-                                        : (pkgMods[m.id] !== undefined ? pkgMods[m.id] === true : id !== 'free')));
-                            return `<label style="display:flex; align-items:center; gap:5px; cursor:pointer; color:#334155;">
-                                <input type="checkbox" class="pkg-mod-chk" data-mod="${m.id}" ${isChecked ? 'checked' : ''}> <span>${ebMix(m.label, m.labelUr)}</span>
+                                        : (m.defaultOn
+                                            ? pkgMods[m.id] !== false
+                                            : (pkgMods[m.id] !== undefined ? pkgMods[m.id] === true : id !== 'free'))));
+                            const highlightFbr = m.id === 'fbr_invoicing'
+                                ? 'background:#ecfdf5; border:1px solid #86efac; border-radius:6px; padding:4px 6px; grid-column:1 / -1; font-weight:800; color:#065f46;'
+                                : 'color:#334155;';
+                            return `<label style="display:flex; align-items:center; gap:5px; cursor:pointer; ${highlightFbr}">
+                                <input type="checkbox" class="pkg-mod-chk" data-mod="${m.id}" ${isChecked ? 'checked' : ''} style="accent-color:#059669;"> <span>${ebMix(m.label, m.labelUr)}</span>
                             </label>`;
                         }).join('')}
                     </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label style="font-size:11px; font-weight:bold; color:#0f172a; display:flex; justify-content:space-between;">
+                        <span>✨ Extra Custom Landing Bullet Points (Optional — 1 per line, shown with ✅)</span>
+                        ${urHint('اضافی ویب سائٹ پوائنٹس')}
+                    </label>
+                    <textarea class="lim-custom-features" rows="2" placeholder="e.g. Free Thermal Printer Setup&#10;24/7 Priority WhatsApp Support" style="width:100%; box-sizing:border-box; padding:6px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; color:#334155; resize:vertical;">${escapePkgHtml(Array.isArray(pkg.customFeatures) ? pkg.customFeatures.join('\n') : '')}</textarea>
                 </div>
 
                 <div style="display:flex; gap:8px;">
@@ -2485,6 +2658,14 @@
         const bookers = allowedModules.booker_orders ? Math.max(1, Number.isFinite(rawBookers) ? rawBookers : 1) : 0;
         const branches = allowedModules.multi_agency ? Math.max(1, Number.isFinite(rawBranches) ? rawBranches : 1) : 1;
 
+        const rawCustomFeatures = box.querySelector('.lim-custom-features')
+            ? box.querySelector('.lim-custom-features').value
+            : '';
+        const customFeatures = String(rawCustomFeatures || '')
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .filter(Boolean);
+
         return {
             id: pkgId,
             name: name,
@@ -2502,6 +2683,7 @@
                 maxBookers: bookers
             },
             allowedModules: allowedModules,
+            customFeatures: customFeatures,
             updatedAt: new Date().toISOString()
         };
     }
@@ -2738,6 +2920,7 @@
                         backup: true,
                         session_security: true,
                         multi_agency: isMulti,
+                        fbr_invoicing: true,
                         gps_tracking: false
                     };
                     await db.collection('packages').doc(formValues.id).set({
@@ -3622,6 +3805,9 @@
                             <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#0284c7; font-weight:bold;">
                                 <input type="checkbox" id="permImageUrlInput" ${curPerms.image_url_input === true ? 'checked' : ''}> <span>${ebMix('🔗 Image Web Link Box (URL)', 'تصویر ویب لنک باکس')}</span>
                             </label>
+                            <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#065f46; font-weight:800; grid-column:1 / -1; background:#f0fdf4; border:1px solid #86efac; padding:7px 10px; border-radius:7px; margin-top:4px;">
+                                <input type="checkbox" id="permFbrInvoicing" ${curPerms.fbr_invoicing !== false ? 'checked' : ''}> <span>${ebMix('🇵🇰 FBR / PRA / SRB Digital Tax Invoicing, QR Code & Annex-C Portal', 'ایف بی آر / پی آر اے / ایس آر بی ڈیجیٹل ٹیکس انوائسنگ اور کیو آر کوڈ')}</span>
+                            </label>
                             <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#059669; font-weight:800; grid-column:1 / -1; background:#ecfdf5; border:1px solid #6ee7b7; padding:7px 10px; border-radius:7px; margin-top:4px;">
                                 <input type="checkbox" id="permGpsTracking" ${curPerms.gps_tracking === true ? 'checked' : ''}> <span>${ebMix('📍 GPS Live Location & Booker Check-In (Paid Add-On — Default Locked 🔒)', 'لائیو GPS لوکیشن اور بکر چیک اِن (پیڈ ایڈ آن)')}</span>
                             </label>
@@ -3650,6 +3836,7 @@
                     session_security: 'permSessionSecurity',
                     alerts: 'permAlerts',
                     multi_agency: 'permMultiBranch',
+                    fbr_invoicing: 'permFbrInvoicing',
                     gps_tracking: 'permGpsTracking'
                 };
                 if (pkgSel) {
@@ -3702,6 +3889,7 @@
                         alerts: document.getElementById('permAlerts').checked,
                         multi_agency: document.getElementById('permMultiBranch').checked,
                         image_url_input: document.getElementById('permImageUrlInput') ? document.getElementById('permImageUrlInput').checked : false,
+                        fbr_invoicing: document.getElementById('permFbrInvoicing') ? document.getElementById('permFbrInvoicing').checked : true,
                         gps_tracking: document.getElementById('permGpsTracking') ? document.getElementById('permGpsTracking').checked : false
                     }
                 };

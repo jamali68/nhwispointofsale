@@ -275,6 +275,24 @@
         }
     }
 
+    function isGlobalAiBotLiveApiEnabledForBot() {
+        try {
+            if (global.SaaSModules && typeof global.SaaSModules.isGlobalAiBotLiveApiEnabled === 'function') {
+                return global.SaaSModules.isGlobalAiBotLiveApiEnabled();
+            }
+            const raw = localStorage.getItem('eb_global_feature_flags_v1');
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return Boolean(parsed && (parsed.aiBotLiveApiEnabled === true || parsed.aiBotEngineMode === 'live_api'));
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function getGlobalAiBotEngineModeForBot() {
+        return isGlobalAiBotLiveApiEnabledForBot() ? 'live_api' : 'local';
+    }
+
     function filterByScope(records, agencyId, categoryId) {
         if (!Array.isArray(records)) return [];
         const targetAg = String(agencyId || '').trim();
@@ -1954,6 +1972,14 @@
         return Math.floor(2300 + Math.random() * 650);
     }
 
+    function getIdleStatusSubtitle() {
+        const liveOn = isGlobalAiBotLiveApiEnabledForBot();
+        if (botLang === 'ur') {
+            return liveOn ? 'آن لائن · لائیو Gemini AI' : 'آن لائن · لوکل کاروباری اسسٹنٹ';
+        }
+        return liveOn ? 'Online · Live Gemini AI' : 'Online · Business Assistant';
+    }
+
     function setThinkingUI(active, isDataQuery) {
         isThinking = Boolean(active);
         const subEl = document.getElementById('ebBotHeadSub');
@@ -1973,7 +1999,7 @@
                     ? (isDataQuery ? 'ریکارڈ چیک کر رہا ہے...' : 'سوچ رہا ہے...')
                     : (isDataQuery ? 'Checking records...' : 'Thinking...');
             } else {
-                subEl.textContent = botLang === 'ur' ? 'آن لائن · کاروباری اسسٹنٹ' : 'Online · Business Assistant';
+                subEl.textContent = getIdleStatusSubtitle();
             }
         }
     }
@@ -2007,13 +2033,83 @@
         });
     }
 
+    async function requestLiveGeminiReply(params) {
+        const fetchFn = global.fetch || (typeof fetch === 'function' ? fetch : null);
+        if (!fetchFn) {
+            return buildReply(params.verifiedBaseline || {});
+        }
+        const res = await fetchFn('/api/gemini/assistant', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'gemini-assistant',
+                query: params.query,
+                role: params.role,
+                agencyId: params.agencyId,
+                categoryId: params.categoryId,
+                gpsGlobalEnabled: params.gpsGlobalEnabled === true,
+                lang: params.lang || 'en',
+                verifiedBaseline: params.verifiedBaseline || {}
+            })
+        });
+
+        let data = {};
+        try {
+            data = await res.json();
+        } catch (_) {
+            data = {};
+        }
+
+        if (!res.ok || data.success === false) {
+            const status = res.status || 500;
+            const errMsg = String(data.error || data.message || `Gemini API request failed (HTTP ${status}).`);
+            if (status === 400 || status === 403 || data.code === 'API_KEY_MISSING') {
+                return buildReply({
+                    intent: 'gemini_api_error',
+                    titleEn: 'Live Gemini API Key Check Required',
+                    titleUr: 'لائیو Gemini API کلید چیک کریں',
+                    textEn: `${errMsg} Please verify the GEMINI_API_KEY in the Settings > Secrets panel or switch Super Admin back to Local Bot.`,
+                    textUr: 'براہِ کرم Settings > Secrets پینل میں اپنی GEMINI_API_KEY چیک کریں یا سپر ایڈمن سے سوئچ کو واپس بائیں طرف (لوکل بوٹ) پر سیٹ کریں۔',
+                    sourceTag: 'Live Gemini API'
+                });
+            }
+            if (status === 429) {
+                return buildReply({
+                    intent: 'gemini_api_quota',
+                    titleEn: 'Gemini API Rate Limit Reached',
+                    titleUr: 'Gemini API کوٹہ لمٹ مکمل',
+                    textEn: 'The free-tier Gemini API quota is temporarily busy. Upgrade to a billing-enabled API key in Settings > Secrets or switch Super Admin to Local Bot.',
+                    textUr: 'فری ٹیئر Gemini API لمٹ مصروف ہے۔ Settings > Secrets میں بلنگ والی API کلید منتخب کریں یا سپر ایڈمن سے لوکل بوٹ استعمال کریں۔',
+                    sourceTag: 'Live Gemini API'
+                });
+            }
+            return buildReply({
+                intent: 'gemini_api_error',
+                titleEn: 'Live Gemini API Error',
+                titleUr: 'لائیو Gemini API میں مسئلہ',
+                textEn: errMsg,
+                textUr: `لائیو Gemini API جواب حاصل نہیں ہو سکا: ${errMsg}`,
+                sourceTag: 'Live Gemini API'
+            });
+        }
+
+        if (data && data.reply && typeof data.reply === 'object') {
+            return buildReply({
+                ...data.reply,
+                sourceTag: data.reply.sourceTag || 'Live Gemini AI'
+            });
+        }
+
+        return buildReply(params.verifiedBaseline || {});
+    }
+
     async function handleUserQuestion(rawText) {
         const clean = sanitizeText(rawText);
         if (!clean || isThinking) return;
 
         // Lightweight anti-flood throttle (350ms)
         const nowMs = Date.now();
-        if (nowMs - lastQueryAt < 350) return;
+        if (!global.__EB_BOT_FAST_TEST__ && nowMs - lastQueryAt < 350) return;
         lastQueryAt = nowMs;
 
         // Optional security guard check if EB_GUARD is present
@@ -2035,19 +2131,20 @@
         appendUserBubble(clean);
 
         const dataQuery = isBusinessDataQuery(clean);
-        const delayMs = computeThinkingDelayMs(clean);
+        const liveApiMode = isGlobalAiBotLiveApiEnabledForBot();
+        const delayMs = liveApiMode ? 0 : computeThinkingDelayMs(clean);
         setThinkingUI(true, dataQuery);
         const thinkingNode = appendThinkingBubble(dataQuery);
 
         try {
-            // Run real local data verification in parallel with natural Thinking... timer
+            // Run real local data verification (and optional Live Gemini API when Super Admin switch is on Right side)
             const dataWorkPromise = (async () => {
                 await ensureGuideScriptsLoaded();
                 const ctx = getActiveUserContext();
                 const gpsGlobalEnabled = isGlobalGpsEnabledForBot();
                 const localData = await collectLocalOfflineData(ctx);
                 const guideChapters = filterSafeGuideChapters(getVisibleGuideChapters(ctx, gpsGlobalEnabled), ctx.role, gpsGlobalEnabled);
-                return getCore().answerQuery({
+                const localReply = getCore().answerQuery({
                     query: clean,
                     role: ctx.role,
                     agencyId: ctx.agencyId,
@@ -2056,6 +2153,27 @@
                     lang: botLang,
                     localData,
                     guideChapters
+                });
+
+                // Never bypass Zero-Trust Security Firewall, GPS OFF Gate, or RBAC restrictions
+                if (localReply && localReply.restricted === true) {
+                    return localReply;
+                }
+
+                // Left Side (OFF / Local Bot): return 100% local offline engine reply
+                if (!isGlobalAiBotLiveApiEnabledForBot()) {
+                    return localReply;
+                }
+
+                // Right Side (ON / Live Gemini API): route through server-side @google/genai proxy
+                return requestLiveGeminiReply({
+                    query: clean,
+                    role: ctx.role,
+                    agencyId: ctx.agencyId,
+                    categoryId: ctx.categoryId,
+                    gpsGlobalEnabled,
+                    lang: botLang,
+                    verifiedBaseline: localReply
                 });
             })();
 
@@ -2069,15 +2187,15 @@
                 thinkingNode.parentNode.removeChild(thinkingNode);
             }
             appendBotBubble(reply);
-        } catch (_) {
+        } catch (err) {
             if (thinkingNode && thinkingNode.parentNode) {
                 thinkingNode.parentNode.removeChild(thinkingNode);
             }
             appendBotBubble(buildReply({
                 intent: 'error',
-                titleEn: 'Could Not Read Records',
-                titleUr: 'ریکارڈ پڑھنے میں مسئلہ آیا',
-                textEn: 'Please try asking again in a moment.',
+                titleEn: 'Could Not Complete Request',
+                titleUr: 'جواب حاصل کرنے میں مسئلہ آیا',
+                textEn: (err && err.message) ? String(err.message) : 'Please try asking again in a moment.',
                 textUr: 'براہِ کرم تھوڑی دیر بعد دوبارہ کوشش کریں۔',
                 sourceTag: 'NH POS AI'
             }));
@@ -2150,7 +2268,7 @@
             if (langBtn) langBtn.textContent = botLang === 'ur' ? 'EN' : 'اردو';
             if (titleEl) titleEl.textContent = botLang === 'ur' ? 'این ایچ پی او ایس اے آئی اسسٹنٹ' : 'NH POS AI Assistant';
             if (subEl && !isThinking) {
-                subEl.textContent = botLang === 'ur' ? 'آن لائن · کاروباری اسسٹنٹ' : 'Online · Business Assistant';
+                subEl.textContent = getIdleStatusSubtitle();
             }
             if (closeLbl) closeLbl.textContent = botLang === 'ur' ? 'چیٹ بند کریں' : 'close chat';
             if (inputEl) {
@@ -2211,6 +2329,7 @@
         });
 
         global.addEventListener('eb-smart-bot-toggled', syncVisibility);
+        global.addEventListener('eb-global-feature-flags-updated', refreshHeaderLang);
         refreshHeaderLang();
         syncVisibility();
     }
@@ -2218,6 +2337,8 @@
     global.EBSmartBot = {
         isEnabled: isBotEnabled,
         setEnabled: setBotEnabled,
+        isLiveApiEnabled: isGlobalAiBotLiveApiEnabledForBot,
+        getEngineMode: getGlobalAiBotEngineModeForBot,
         open() {
             if (!isBotEnabled()) setBotEnabled(true);
             if (fabEl && !isOpen) fabEl.click();

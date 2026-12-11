@@ -6,7 +6,7 @@
 // ✅ Zero lag navigation with fast fallback & Anti-Corruption Guard
 // ==========================================================================
 
-const SW_VERSION = '5.8.41';
+const SW_VERSION = '5.8.43';
 const CACHE_NAME = `nhpos-pwa-v${SW_VERSION}-live`;
 
 // Complete Offline & Instant App Shell (All modules precached for 0ms transitions)
@@ -58,6 +58,9 @@ const RELATIVE_SHELL_ASSETS = [
   'booker-orders.js',
   'multi-agency.html',
   'multi-agency.js',
+  'fbr-invoicing.html',
+  'fbr-invoicing.js',
+  'fbr-tax-engine.js',
   'settings.html',
   'settings.js',
   'backup.html',

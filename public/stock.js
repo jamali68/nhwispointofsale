@@ -4096,6 +4096,16 @@ document.getElementById('addItemForm').addEventListener('submit', async (e) => {
         const publisherDiscPercent = parseFloat(document.getElementById('itemPublisherDisc')?.value) || 0;
         const wholesaleDiscPercent = parseFloat(document.getElementById('itemWholesaleDisc')?.value) || 0;
 
+        const fbrHsCode = (document.getElementById('itemFbrHsCode')?.value || '').trim();
+        const fbrUom = (document.getElementById('itemFbrUom')?.value || '').trim();
+        const fbrScenario = (document.getElementById('itemFbrScenario')?.value || 'standard_18').trim();
+        const fbrTaxRateRaw = document.getElementById('itemFbrTaxRate')?.value;
+        const fbrTaxRate = (fbrTaxRateRaw !== undefined && fbrTaxRateRaw !== '') ? parseFloat(fbrTaxRateRaw) : null;
+        if (fbrHsCode) industryFields.hsCode = fbrHsCode;
+        if (fbrUom) industryFields.fbrUom = fbrUom;
+        if (fbrScenario) industryFields.saleTypeScenario = fbrScenario;
+        if (fbrTaxRate !== null && !isNaN(fbrTaxRate)) industryFields.taxRate = fbrTaxRate;
+
         const itemData = {
             name: name,
             barcode: barcode,
@@ -4109,6 +4119,10 @@ document.getElementById('addItemForm').addEventListener('submit', async (e) => {
             lowStockLimit: lowStockLimit,
             photoUrl: photo,
             industryFields: industryFields,
+            hsCode: fbrHsCode || industryFields.hsCode || '',
+            fbrUom: fbrUom || '',
+            saleTypeScenario: fbrScenario || 'standard_18',
+            taxRate: (fbrTaxRate !== null && !isNaN(fbrTaxRate)) ? fbrTaxRate : null,
             supplierName: supplierName,
             printedMrp: printedMrp,
             publisherDiscPercent: publisherDiscPercent,
@@ -4158,6 +4172,10 @@ document.getElementById('addItemForm').addEventListener('submit', async (e) => {
         if (document.getElementById('itemSellerCnic')) document.getElementById('itemSellerCnic').value = '';
         if (document.getElementById('itemSellerPhone')) document.getElementById('itemSellerPhone').value = '';
         if (document.getElementById('itemSellerBoxStatus')) document.getElementById('itemSellerBoxStatus').value = '';
+        if (document.getElementById('itemFbrHsCode')) document.getElementById('itemFbrHsCode').value = '';
+        if (document.getElementById('itemFbrUom')) document.getElementById('itemFbrUom').value = '';
+        if (document.getElementById('itemFbrScenario')) document.getElementById('itemFbrScenario').value = 'standard_18';
+        if (document.getElementById('itemFbrTaxRate')) document.getElementById('itemFbrTaxRate').value = '';
         if (document.getElementById('whCalcPackSize')) document.getElementById('whCalcPackSize').value = '';
         if (document.getElementById('whCalcCartonCost')) document.getElementById('whCalcCartonCost').value = '';
         window.toggleUsedPhoneSellerBox(false);
@@ -4234,6 +4252,19 @@ function editItem(itemId) {
     }
     if (document.getElementById('itemSellerBoxStatus')) {
         document.getElementById('itemSellerBoxStatus').value = indObj.sellerBoxStatus || '';
+    }
+    if (document.getElementById('itemFbrHsCode')) {
+        document.getElementById('itemFbrHsCode').value = item.hsCode || indObj.hsCode || '';
+    }
+    if (document.getElementById('itemFbrUom')) {
+        document.getElementById('itemFbrUom').value = item.fbrUom || indObj.fbrUom || '';
+    }
+    if (document.getElementById('itemFbrScenario')) {
+        document.getElementById('itemFbrScenario').value = item.saleTypeScenario || indObj.saleTypeScenario || 'standard_18';
+    }
+    if (document.getElementById('itemFbrTaxRate')) {
+        const tr = item.taxRate !== undefined && item.taxRate !== null ? item.taxRate : indObj.taxRate;
+        document.getElementById('itemFbrTaxRate').value = (tr !== undefined && tr !== null) ? tr : '';
     }
     window.toggleUsedPhoneSellerBox(Boolean(indObj.sellerCnic || indObj.sellerName || indObj.sellerPhone));
 

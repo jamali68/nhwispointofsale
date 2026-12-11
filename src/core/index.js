@@ -11,3 +11,5 @@
 export * from './crypto-vault.js';
 export * from './licensing.js';
 export * from './profit-margin.js';
+export * from './fbr-tax-engine.js';
+

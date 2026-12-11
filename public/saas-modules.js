@@ -172,6 +172,16 @@
             defaultLocked: true,
             description: 'Optional live Google Maps tracking & shop GPS check-in for field Order Bookers (Paid Add-On controlled by Super Admin).'
         },
+        'fbr_invoicing': {
+            id: 'fbr_invoicing',
+            nameEn: 'FBR / PRA / SRB Digital Invoicing',
+            nameUr: 'ایف بی آر / پی آر اے ڈیجیٹل ٹیکس انوائسنگ',
+            icon: 'fa-file-shield',
+            url: 'fbr-invoicing.html',
+            isCore: false,
+            minTier: 'starter_single',
+            description: 'Official PRAL / FBR (18% GST), PRA (16%), and SRB (13%) Digital Invoicing with IRN, QR Code, Credit Notes, Bulk CSV & Annex-C Portal.'
+        },
         'settings': {
             id: 'settings',
             nameEn: 'Agency Settings & POS',
@@ -202,7 +212,7 @@
                 booker_orders: false, delivery_returns: false, claims: false,
                 expenses: false, alerts: false, reports: false, profit: false,
                 owner: false, backup: false, session_security: false, multi_agency: false,
-                gps_tracking: false
+                gps_tracking: false, fbr_invoicing: false
             },
             features: [
                 '1 Branch / Store',
@@ -224,12 +234,13 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                gps_tracking: false, fbr_invoicing: true
             },
             features: [
                 'Unlimited Monthly Invoices',
                 'Up to 500 Stock Items',
                 '3 Field Order Bookers',
+                'FBR / PRA / SRB Digital Invoicing & QR',
                 'Profit & Loss Analytics',
                 'Van Dispatch & Returns',
                 'Daily Expenses & Reports',
@@ -249,12 +260,13 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                gps_tracking: false, fbr_invoicing: true
             },
             features: [
                 'All Single Agency Pro Features',
                 'Up to 1,500 Stock Items',
                 '6 Field Order Bookers',
+                'FBR / PRA / SRB Digital Invoicing & Annex-C',
                 'Wholesale Bulk Pricing & Trade Offers',
                 'Damage & Vendor Claims Hub'
             ]
@@ -272,7 +284,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                gps_tracking: false, fbr_invoicing: true
             },
             features: [
                 'Up to 3 Connected Branches / Depots',
@@ -295,7 +307,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false
+                gps_tracking: false, fbr_invoicing: true
             },
             features: [
                 'Up to 10 Branches / Megastores',
@@ -307,75 +319,315 @@
         }
     };
 
+    const LIVE_PACKAGES_CACHE_KEY = 'eb_live_packages_v1';
     const GLOBAL_FEATURE_FLAGS_CACHE_KEY = 'eb_global_feature_flags_v1';
+    const PUBLIC_CATALOG_REST_URL = 'https://firestore.googleapis.com/v1/projects/multipos-ed91a/databases/ai-studio-easybillgenerato-0535e337-76c9-4074-94fd-1110aeb05cef/documents/packages/public_catalog';
+    const PUBLIC_FEATURE_FLAGS_REST_URL = 'https://firestore.googleapis.com/v1/projects/multipos-ed91a/databases/ai-studio-easybillgenerato-0535e337-76c9-4074-94fd-1110aeb05cef/documents/packages/public_feature_flags';
+    const DEFAULT_SAAS_PACKAGES_SNAPSHOT = JSON.parse(JSON.stringify(SAAS_PACKAGES));
+    let hasCloudSyncedPackages = false;
 
-    function isGlobalGpsEnabled() {
+    function escapeHtml(val) {
+        return String(val === undefined || val === null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function isSystemPackageDoc(id, raw) {
+        return (
+            id === 'public_catalog' ||
+            id === 'public_landing_media' ||
+            id === 'public_feature_flags' ||
+            Boolean(raw && raw._isSystemDoc === true)
+        );
+    }
+
+    function parseShowOnWebsite(rawShow, fallbackVal) {
+        if (rawShow !== undefined && rawShow !== null) {
+            return rawShow !== false && rawShow !== 'false' && rawShow !== 0;
+        }
+        return fallbackVal !== false;
+    }
+
+    function parseDisplayOrder(rawOrder, fallbackOrder) {
+        if (rawOrder !== undefined && rawOrder !== null) {
+            const digits = String(rawOrder).replace(/[^0-9]/g, '');
+            const parsed = digits ? parseInt(digits, 10) : NaN;
+            if (Number.isInteger(parsed) && parsed >= 1) return parsed;
+        }
+        const fb = Number(fallbackOrder);
+        return Number.isInteger(fb) && fb >= 1 ? fb : 999;
+    }
+
+    function normalizePackageRecord(id, raw) {
+        const def = DEFAULT_SAAS_PACKAGES_SNAPSHOT[id] || {};
+        const data = (raw && typeof raw === 'object') ? raw : {};
+        const resolvedName = String(data.name || data.nameEn || def.nameEn || id).trim() || id;
+        const renamedFromDefault = Boolean(data.name && def.nameEn && String(data.name).trim() !== String(def.nameEn).trim());
+        const resolvedNameUr = data.nameUr !== undefined
+            ? String(data.nameUr || '')
+            : (renamedFromDefault ? '' : String(def.nameUr || ''));
+        const limits = { ...(def.limits || {}), ...(data.limits || {}) };
+        const allowedModules = { ...BASE_CORE_MODULES, ...(def.allowedModules || {}), ...(data.allowedModules || {}) };
+        const showOnWebsite = parseShowOnWebsite(data.showOnWebsite, def.showOnWebsite);
+        const displayOrder = parseDisplayOrder(data.displayOrder, def.displayOrder);
+        const feeVal = Math.max(0, Number(data.fee !== undefined ? data.fee : (def.fee || 0)) || 0);
+
+        return {
+            ...def,
+            ...data,
+            id: data.id || id,
+            name: resolvedName,
+            nameEn: resolvedName,
+            nameUr: resolvedNameUr,
+            tagline: data.tagline !== undefined ? String(data.tagline || '') : String(def.tagline || ''),
+            taglineUr: data.taglineUr !== undefined ? String(data.taglineUr || '') : String(def.taglineUr || ''),
+            fee: feeVal,
+            showOnWebsite: showOnWebsite,
+            displayOrder: displayOrder,
+            featured: data.featured !== undefined ? data.featured === true : def.featured === true,
+            limits: limits,
+            allowedModules: allowedModules
+        };
+    }
+
+    function applyLivePackageMap(liveMap) {
+        if (!liveMap || typeof liveMap !== 'object') return false;
+        const normalizedEntries = [];
+        for (const [id, raw] of Object.entries(liveMap)) {
+            if (!id || !raw || typeof raw !== 'object') continue;
+            if (isSystemPackageDoc(id, raw)) continue;
+            normalizedEntries.push([id, normalizePackageRecord(id, raw)]);
+        }
+        if (normalizedEntries.length === 0) return false;
+
+        // Replace stale hardcoded demo packages cleanly with Super Admin's live packages
+        Object.keys(SAAS_PACKAGES).forEach(k => delete SAAS_PACKAGES[k]);
+        normalizedEntries.forEach(([id, pkg]) => {
+            SAAS_PACKAGES[id] = pkg;
+        });
+
         try {
-            const raw = localStorage.getItem(GLOBAL_FEATURE_FLAGS_CACHE_KEY);
+            window.dispatchEvent(new CustomEvent('eb-live-packages-updated', {
+                detail: { count: normalizedEntries.length }
+            }));
+        } catch (_) {}
+        return true;
+    }
+
+    function hydratePackagesFromCache() {
+        try {
+            const raw = localStorage.getItem(LIVE_PACKAGES_CACHE_KEY);
             if (!raw) return false;
             const parsed = JSON.parse(raw);
-            return Boolean(parsed && parsed.gpsGlobalEnabled === true);
+            if (parsed && parsed.packages && typeof parsed.packages === 'object') {
+                return applyLivePackageMap(parsed.packages);
+            }
+        } catch (_) {}
+        return false;
+    }
+
+    // Immediately hydrate from Super Admin / Landing live cache at 0ms
+    hydratePackagesFromCache();
+
+    function readGlobalFeatureFlagsCache() {
+        try {
+            const raw = localStorage.getItem(GLOBAL_FEATURE_FLAGS_CACHE_KEY);
+            if (!raw) return { gpsGlobalEnabled: false, aiBotLiveApiEnabled: false, aiBotEngineMode: 'local' };
+            const parsed = JSON.parse(raw) || {};
+            const liveApi = Boolean(parsed.aiBotLiveApiEnabled === true || parsed.aiBotEngineMode === 'live_api');
+            return {
+                gpsGlobalEnabled: Boolean(parsed.gpsGlobalEnabled === true),
+                aiBotLiveApiEnabled: liveApi,
+                aiBotEngineMode: liveApi ? 'live_api' : 'local',
+                updatedAt: parsed.updatedAt || ''
+            };
         } catch (_) {
-            return false;
+            return { gpsGlobalEnabled: false, aiBotLiveApiEnabled: false, aiBotEngineMode: 'local' };
         }
+    }
+
+    function isGlobalGpsEnabled() {
+        return readGlobalFeatureFlagsCache().gpsGlobalEnabled === true;
+    }
+
+    function isGlobalAiBotLiveApiEnabled() {
+        return readGlobalFeatureFlagsCache().aiBotLiveApiEnabled === true;
+    }
+
+    function getGlobalAiBotEngineMode() {
+        return isGlobalAiBotLiveApiEnabled() ? 'live_api' : 'local';
     }
 
     function setGlobalGpsEnabledCache(enabled, updatedAt) {
         const nextVal = enabled === true;
+        const cur = readGlobalFeatureFlagsCache();
         try {
             localStorage.setItem(GLOBAL_FEATURE_FLAGS_CACHE_KEY, JSON.stringify({
                 gpsGlobalEnabled: nextVal,
+                aiBotLiveApiEnabled: cur.aiBotLiveApiEnabled,
+                aiBotEngineMode: cur.aiBotEngineMode,
                 updatedAt: updatedAt || new Date().toISOString()
             }));
         } catch (_) {}
         try {
             window.dispatchEvent(new CustomEvent('eb-global-feature-flags-updated', {
-                detail: { gpsGlobalEnabled: nextVal }
+                detail: {
+                    gpsGlobalEnabled: nextVal,
+                    aiBotLiveApiEnabled: cur.aiBotLiveApiEnabled,
+                    aiBotEngineMode: cur.aiBotEngineMode
+                }
             }));
         } catch (_) {}
         return nextVal;
     }
 
-    // Sync packages & global Super Admin feature flags from Firestore if initialized
-    async function syncPackagesFromCloud(db) {
-        if (!db) return;
+    function setGlobalAiBotModeCache(liveApiOrMode, updatedAt) {
+        const nextLive = liveApiOrMode === true || String(liveApiOrMode || '').toLowerCase() === 'live_api';
+        const nextMode = nextLive ? 'live_api' : 'local';
+        const cur = readGlobalFeatureFlagsCache();
         try {
-            const snap = await db.collection('packages').get();
-            if (!snap.empty) {
-                const liveMap = {};
-                let foundFeatureFlags = false;
-                snap.forEach(d => {
-                    const raw = d.data() || {};
-                    if (d.id === 'public_feature_flags') {
-                        foundFeatureFlags = true;
-                        setGlobalGpsEnabledCache(raw.gpsGlobalEnabled === true, raw.updatedAt);
-                        return;
-                    }
-                    if (d.id === 'public_catalog' || d.id === 'public_landing_media' || raw._isSystemDoc === true) {
-                        return;
-                    }
-                    const data = { id: d.id, ...raw };
-                    liveMap[d.id] = data;
-                    if (SAAS_PACKAGES[d.id]) {
-                        SAAS_PACKAGES[d.id] = { ...SAAS_PACKAGES[d.id], ...data };
-                    } else {
-                        SAAS_PACKAGES[d.id] = data;
-                    }
-                });
-                if (!foundFeatureFlags) {
-                    setGlobalGpsEnabledCache(false);
+            localStorage.setItem(GLOBAL_FEATURE_FLAGS_CACHE_KEY, JSON.stringify({
+                gpsGlobalEnabled: cur.gpsGlobalEnabled,
+                aiBotLiveApiEnabled: nextLive,
+                aiBotEngineMode: nextMode,
+                updatedAt: updatedAt || new Date().toISOString()
+            }));
+        } catch (_) {}
+        try {
+            window.dispatchEvent(new CustomEvent('eb-global-feature-flags-updated', {
+                detail: {
+                    gpsGlobalEnabled: cur.gpsGlobalEnabled,
+                    aiBotLiveApiEnabled: nextLive,
+                    aiBotEngineMode: nextMode
                 }
-                if (Object.keys(liveMap).length > 0) {
-                    try {
-                        localStorage.setItem('eb_live_packages_v1', JSON.stringify({
-                            updatedAt: new Date().toISOString(),
-                            packages: liveMap
-                        }));
-                    } catch (_) {}
+            }));
+        } catch (_) {}
+        return nextMode;
+    }
+
+    // Return ONLY packages marked live on website (showOnWebsite !== false), sorted by Super Admin displayOrder
+    function getPublicWebsitePackages(options) {
+        const opts = options || {};
+        const excludeFree = opts.excludeFree === true;
+        const list = [];
+
+        for (const [id, raw] of Object.entries(SAAS_PACKAGES)) {
+            if (!raw || typeof raw !== 'object') continue;
+            if (isSystemPackageDoc(id, raw)) continue;
+            const pkg = normalizePackageRecord(id, raw);
+            if (!pkg.showOnWebsite) continue;
+            if (excludeFree && pkg.id === 'free') continue;
+            list.push(pkg);
+        }
+
+        list.sort((a, b) => {
+            if (a.displayOrder !== b.displayOrder) return a.displayOrder - b.displayOrder;
+            if (a.fee !== b.fee) return a.fee - b.fee;
+            return String(a.name || a.id).localeCompare(String(b.name || b.id));
+        });
+
+        return list;
+    }
+
+    // Sync packages & global Super Admin feature flags from Firestore (with public_catalog REST fallback)
+    async function syncPackagesFromCloud(db) {
+        let firestoreDb = db;
+        if (!firestoreDb && typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+            try { firestoreDb = firebase.firestore(); } catch (_) {}
+        }
+
+        let liveMap = {};
+        let foundFeatureFlags = false;
+        let cloudGpsVal = null;
+
+        if (firestoreDb && typeof firestoreDb.collection === 'function') {
+            try {
+                const snap = await firestoreDb.collection('packages').get();
+                if (snap && !snap.empty) {
+                    snap.forEach(d => {
+                        const raw = d.data() || {};
+                        if (d.id === 'public_feature_flags') {
+                            foundFeatureFlags = true;
+                            cloudGpsVal = raw.gpsGlobalEnabled === true;
+                            setGlobalGpsEnabledCache(cloudGpsVal, raw.updatedAt);
+                            if ('aiBotLiveApiEnabled' in raw || 'aiBotEngineMode' in raw) {
+                                setGlobalAiBotModeCache(
+                                    raw.aiBotLiveApiEnabled === true || raw.aiBotEngineMode === 'live_api',
+                                    raw.updatedAt
+                                );
+                            }
+                            return;
+                        }
+                        if (isSystemPackageDoc(d.id, raw)) {
+                            return;
+                        }
+                        liveMap[d.id] = { id: d.id, ...raw };
+                    });
                 }
+            } catch (e) {
+                console.warn('SaaS Packages cloud sync:', e.message);
             }
-        } catch (e) {
-            console.warn('SaaS Packages cloud sync:', e.message);
+        }
+
+        // Fallback to Super Admin's public_catalog REST mirror if Firestore collection was empty or unavailable
+        if (Object.keys(liveMap).length === 0 && typeof fetch === 'function') {
+            try {
+                const pubRes = await fetch(PUBLIC_CATALOG_REST_URL, { cache: 'no-store' });
+                if (pubRes && pubRes.ok) {
+                    const pubDoc = await pubRes.json();
+                    const rawJson = pubDoc && pubDoc.fields && pubDoc.fields.packagesJson && pubDoc.fields.packagesJson.stringValue;
+                    if (!foundFeatureFlags && pubDoc && pubDoc.fields && pubDoc.fields.gpsGlobalEnabled && 'booleanValue' in pubDoc.fields.gpsGlobalEnabled) {
+                        foundFeatureFlags = true;
+                        cloudGpsVal = Boolean(pubDoc.fields.gpsGlobalEnabled.booleanValue);
+                        setGlobalGpsEnabledCache(cloudGpsVal);
+                        if (pubDoc.fields.aiBotLiveApiEnabled && 'booleanValue' in pubDoc.fields.aiBotLiveApiEnabled) {
+                            setGlobalAiBotModeCache(Boolean(pubDoc.fields.aiBotLiveApiEnabled.booleanValue));
+                        }
+                    }
+                    if (rawJson) {
+                        const parsed = JSON.parse(rawJson);
+                        if (parsed && typeof parsed === 'object') {
+                            liveMap = parsed;
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // Ensure Global GPS & AI Bot feature flags stay synced from dedicated public_feature_flags doc when not found in default DB
+        if (!foundFeatureFlags && typeof fetch === 'function') {
+            try {
+                const flagRes = await fetch(PUBLIC_FEATURE_FLAGS_REST_URL, { cache: 'no-store' });
+                if (flagRes && flagRes.ok) {
+                    const flagDoc = await flagRes.json();
+                    if (flagDoc && flagDoc.fields && flagDoc.fields.gpsGlobalEnabled && 'booleanValue' in flagDoc.fields.gpsGlobalEnabled) {
+                        foundFeatureFlags = true;
+                        cloudGpsVal = Boolean(flagDoc.fields.gpsGlobalEnabled.booleanValue);
+                        setGlobalGpsEnabledCache(cloudGpsVal);
+                        if (flagDoc.fields.aiBotLiveApiEnabled && 'booleanValue' in flagDoc.fields.aiBotLiveApiEnabled) {
+                            setGlobalAiBotModeCache(Boolean(flagDoc.fields.aiBotLiveApiEnabled.booleanValue));
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+
+        if (!foundFeatureFlags && firestoreDb) {
+            setGlobalGpsEnabledCache(false);
+        }
+
+        if (Object.keys(liveMap).length > 0) {
+            applyLivePackageMap(liveMap);
+            hasCloudSyncedPackages = true;
+            try {
+                localStorage.setItem(LIVE_PACKAGES_CACHE_KEY, JSON.stringify({
+                    updatedAt: new Date().toISOString(),
+                    packages: liveMap
+                }));
+            } catch (_) {}
         }
     }
 
@@ -657,15 +909,24 @@
 
     // 5️⃣ RICH INTERACTIVE UPGRADE / FEE PAYMENT MODAL
     async function showUpgradeModal(moduleId, agencyData, userProfile) {
+        // Always ensure we have Super Admin's latest live packages before rendering
+        if (!hasCloudSyncedPackages) {
+            try { await syncPackagesFromCloud(); } catch (_) {}
+        } else {
+            hydratePackagesFromCache();
+        }
+
         const mod = MODULES[moduleId] || {
             id: moduleId,
-            nameEn: 'Premium Feature',
-            nameUr: 'پریمیم فیچر',
-            icon: 'fa-lock',
-            description: 'Advanced wholesale feature.'
+            nameEn: 'Upgrade Package',
+            nameUr: 'پیکیج اپ گریڈ کریں',
+            icon: 'fa-crown',
+            description: 'Choose from live available packages.'
         };
 
         const state = evaluateAgency(agencyData);
+        const currentPkgObj = SAAS_PACKAGES[state.tier] || null;
+        const currentPkgName = (currentPkgObj && (currentPkgObj.name || currentPkgObj.nameEn)) || state.tier.toUpperCase();
         const access = checkModuleAccess(moduleId, agencyData, userProfile ? userProfile.role : 'owner', agencyData ? agencyData.permissions : null);
 
         let headlineUr = '🔒 یہ فیچر لاک ہے — پیکیج ایکٹیویٹ کریں';
@@ -673,53 +934,114 @@
 
         if (access.reason === 'package_expired') {
             headlineUr = '⚠️ پیکیج ختم ہو چکا ہے (فیس ادا کریں)';
-            detailUr = `آپ کا <b>${(SAAS_PACKAGES[state.tier] || {}).nameEn || state.tier.toUpperCase()}</b> پیکیج ختم ہو چکا ہے۔ ماہانہ فیس ادا کر کے سروس فوری طور پر بحال کروائیں تاکہ آپ کے تمام پریمیم فیچرز ان لاک ہو سکیں۔`;
+            detailUr = `آپ کا <b>${escapeHtml(currentPkgName)}</b> پیکیج ختم ہو چکا ہے۔ ماہانہ فیس ادا کر کے سروس فوری طور پر بحال کروائیں تاکہ آپ کے تمام پریمیم فیچرز ان لاک ہو سکیں۔`;
         } else if (access.reason === 'tier_required') {
             headlineUr = '⭐ پریمیم فیچر (پیکیج اپ گریڈ کریں)';
-            detailUr = `یہ فیچر موجودہ <b>${(SAAS_PACKAGES[state.tier] || {}).nameEn || 'Free'}</b> پیکیج میں شامل نہیں ہے۔ نیچے دیے گئے پیکیجز میں سے انتخاب کر کے اپ گریڈ کریں۔`;
+            detailUr = `یہ فیچر موجودہ <b>${escapeHtml(currentPkgName)}</b> پیکیج میں شامل نہیں ہے۔ نیچے دیے گئے پیکیجز میں سے انتخاب کر کے اپ گریڈ کریں۔`;
         } else if (access.reason === 'admin_locked') {
             headlineUr = '🔒 سپر ایڈمن لاک';
             detailUr = 'یہ ماڈیول سپر ایڈمن کی طرف سے آف کیا گیا ہے۔ براہ کرم سپر ایڈمن سے رابطہ کر کے اس کو ان لاک کروائیں۔';
         }
 
-        // Prepare Packages Grid HTML
-        let pkgGridHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:16px 0; text-align:left;">
-        `;
+        const globalGpsOn = isGlobalGpsEnabled();
+        const liveWebsitePackages = getPublicWebsitePackages({ excludeFree: true });
 
-        for (const [pId, p] of Object.entries(SAAS_PACKAGES)) {
-            if (pId === 'free') continue; // Don't show free in upgrade options
-            const isCurrent = state.tier === pId && !state.isExpired;
-            const lim = p.limits || {};
-            const billsText = (lim.monthlyBills && lim.monthlyBills >= 90000) ? 'لامحدود (Unlimited Bills)' : `${(lim.monthlyBills || 150).toLocaleString()} Bills/mo`;
-            const itemsText = (lim.maxItems && lim.maxItems >= 90000) ? 'لامحدود (Unlimited Items)' : `${(lim.maxItems || 50).toLocaleString()} Items`;
-            const bookersText = `${lim.maxBookers || 1} Order Booker${(lim.maxBookers || 1) > 1 ? 's' : ''}`;
-            const branchesText = `${lim.maxBranches || 1} Branch${(lim.maxBranches || 1) > 1 ? 'es' : ''}`;
+        // Build Live Website Packages Grid HTML (100% synced with Super Admin's showOnWebsite plans)
+        let pkgGridHtml = '';
+        if (liveWebsitePackages.length === 0) {
+            pkgGridHtml = `
+            <div style="background:#f8fafc; border:1.5px dashed #cbd5e1; border-radius:12px; padding:16px; margin:14px 0; text-align:center; font-size:12.5px; color:#475569;">
+                اس وقت کوئی عوامی پیکیج لسٹ موجود نہیں۔ کسٹم پیکیج کے لیے براہِ راست سپر ایڈمن سے واٹس ایپ پر رابطہ کریں۔
+            </div>`;
+        } else {
+            pkgGridHtml = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(215px, 1fr)); gap:10px; margin:16px 0; text-align:left;">`;
+            const featureDefs = [
+                { key: 'fbr_invoicing', label: '🇵🇰 FBR / PRA / SRB Digital Tax Invoicing & QR' },
+                { key: 'booker_orders', label: 'Order Bookers & Dispatch' },
+                { key: 'delivery_returns', label: 'Van Delivery & Returns' },
+                { key: 'claims', label: 'Damage, Expire & Claims' },
+                { key: 'profit', label: 'Profit & Loss Analytics' },
+                { key: 'reports', label: 'Sales & Business Reports' },
+                { key: 'expenses', label: 'Daily Expenses Register' },
+                { key: 'alerts', label: 'Low Stock Alerts' },
+                { key: 'owner', label: 'Staff & Role Controls' },
+                { key: 'backup', label: 'Cloud Backup & Restore' },
+                { key: 'session_security', label: 'Session Auto-Timeout Lock' },
+                { key: 'multi_agency', label: 'Multi-Agency Control Hub' }
+            ];
+            if (globalGpsOn) {
+                featureDefs.push({ key: 'gps_tracking', label: 'GPS Live Location Tracking' });
+            }
 
-            pkgGridHtml += `
-            <div style="border:1.5px solid ${isCurrent ? '#10b981' : '#cbd5e1'}; border-radius:12px; padding:12px; background:${isCurrent ? '#f0fdf4' : '#fff'}; position:relative; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-                ${isCurrent ? '<span style="position:absolute; top:8px; right:8px; font-size:9.5px; background:#10b981; color:#fff; padding:2px 6px; border-radius:10px; font-weight:800;">ACTIVE</span>' : ''}
-                <div style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:2px;">${p.nameEn}</div>
-                <div style="font-size:11px; color:#64748b; margin-bottom:6px;">${p.nameUr || ''}</div>
-                <div style="font-size:18px; font-weight:900; color:#0284c7; margin-bottom:8px;">
-                    Rs ${Number(p.fee || 0).toLocaleString()} <span style="font-size:11px; font-weight:normal; color:#64748b;">/ mo</span>
+            for (const p of liveWebsitePackages) {
+                const pId = p.id;
+                const isCurrent = state.tier === pId && !state.isExpired;
+                const lim = p.limits || {};
+                const mods = p.allowedModules || {};
+                const bookerEnabled = mods.booker_orders !== undefined
+                    ? mods.booker_orders === true
+                    : (Number(lim.maxBookers || 0) > 0);
+                const multiEnabled = mods.multi_agency !== undefined
+                    ? mods.multi_agency === true
+                    : (p.type === 'multi' || Number(lim.maxBranches || 1) > 1);
+
+                const billsText = (lim.monthlyBills && Number(lim.monthlyBills) >= 90000)
+                    ? 'لامحدود (Unlimited)'
+                    : `${Number(lim.monthlyBills || 150).toLocaleString()} Bills/mo`;
+                const itemsText = (lim.maxItems && Number(lim.maxItems) >= 90000)
+                    ? 'لامحدود (Unlimited)'
+                    : `${Number(lim.maxItems || 50).toLocaleString()} Items`;
+                const bookersText = bookerEnabled
+                    ? `✅ ${Math.max(1, parseInt(lim.maxBookers, 10) || 1)} Order Booker${Math.max(1, parseInt(lim.maxBookers, 10) || 1) > 1 ? 's' : ''}`
+                    : '';
+                const branchesText = multiEnabled
+                    ? `✅ ${Math.max(1, parseInt(lim.maxBranches, 10) || 1)} Branch${Math.max(1, parseInt(lim.maxBranches, 10) || 1) > 1 ? 'es' : ''}`
+                    : '';
+
+                const enabledBullets = [];
+                if (mods.bills !== false) enabledBullets.push('Fast POS Billing & Offline PWA');
+                if (mods.customers !== false) enabledBullets.push('Customer Khata & Credit Ledger');
+                if (mods.stock !== false) enabledBullets.push('Stock & Inventory Manager');
+                if (mods.ai_bot !== false) enabledBullets.push('Auto-Reply AI Bot (Training & Queries)');
+                featureDefs.forEach(fd => {
+                    if (mods[fd.key] === true) enabledBullets.push(fd.label);
+                });
+                if (Array.isArray(p.customFeatures)) {
+                    p.customFeatures.forEach(cf => {
+                        if (cf && String(cf).trim()) enabledBullets.push(String(cf).trim());
+                    });
+                }
+
+                const displayTitle = escapeHtml(p.name || p.nameEn || pId);
+                const displaySubtitle = p.tagline
+                    ? escapeHtml(p.tagline)
+                    : (p.nameUr ? escapeHtml(p.nameUr) : '');
+
+                pkgGridHtml += `
+                <div style="border:1.5px solid ${isCurrent ? '#10b981' : '#cbd5e1'}; border-radius:12px; padding:12px; background:${isCurrent ? '#f0fdf4' : '#fff'}; position:relative; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+                    ${isCurrent ? '<span style="position:absolute; top:8px; right:8px; font-size:9.5px; background:#10b981; color:#fff; padding:2px 6px; border-radius:10px; font-weight:800;">ACTIVE</span>' : ''}
+                    <div style="font-size:14.5px; font-weight:800; color:#0f172a; margin-bottom:2px;">${displayTitle}</div>
+                    ${displaySubtitle ? `<div style="font-size:11px; color:#64748b; margin-bottom:6px; line-height:1.35;">${displaySubtitle}</div>` : '<div style="height:4px;"></div>'}
+                    <div style="font-size:18px; font-weight:900; color:#0284c7; margin-bottom:8px;">
+                        Rs ${Number(p.fee || 0).toLocaleString()} <span style="font-size:11px; font-weight:normal; color:#64748b;">/ mo</span>
+                    </div>
+
+                    <!-- Package Limits Grid (Synced with Super Admin & Website) -->
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 8px; margin-bottom:8px; font-size:10.5px; color:#334155; line-height:1.55;">
+                        <div>📄 <b>بلز لمٹ:</b> <span style="color:#0284c7; font-weight:700;">✅ ${billsText}</span></div>
+                        <div>📦 <b>آئٹم لمٹ:</b> <span style="color:#059669; font-weight:700;">✅ ${itemsText}</span></div>
+                        ${bookersText ? `<div>👥 <b>بکر لمٹ:</b> <span style="color:#d97706; font-weight:700;">${bookersText}</span></div>` : ''}
+                        ${branchesText ? `<div>🏢 <b>برانچز:</b> <span style="color:#6366f1; font-weight:700;">${branchesText}</span></div>` : ''}
+                    </div>
+
+                    <ul style="font-size:11px; color:#15803d; font-weight:600; list-style:none; padding-left:2px; margin:0 0 6px 0; line-height:1.55;">
+                        ${enabledBullets.map(f => `<li>✅ ${escapeHtml(f)}</li>`).join('')}
+                    </ul>
                 </div>
-                
-                <!-- Package Limits Grid -->
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 8px; margin-bottom:8px; font-size:10.5px; color:#334155; line-height:1.5;">
-                    <div>📄 <b>بلز لمٹ:</b> <span style="color:#0284c7; font-weight:700;">${billsText}</span></div>
-                    <div>📦 <b>آئٹم لمٹ:</b> <span style="color:#059669; font-weight:700;">${itemsText}</span></div>
-                    <div>👥 <b>بکر لمٹ:</b> <span style="color:#d97706; font-weight:700;">${bookersText}</span></div>
-                    <div>🏢 <b>برانچز:</b> <span style="color:#6366f1; font-weight:700;">${branchesText}</span></div>
-                </div>
-
-                <ul style="font-size:11px; color:#475569; padding-left:16px; margin:0 0 6px 0; line-height:1.35;">
-                    ${(p.features || []).slice(0, 3).map(f => `<li>${f}</li>`).join('')}
-                </ul>
-            </div>
-            `;
+                `;
+            }
+            pkgGridHtml += '</div>';
         }
-        pkgGridHtml += '</div>';
 
         const developerWhatsAppHtml = `
         <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:12px 14px; margin:12px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; text-align:left;">
@@ -733,7 +1055,7 @@
                     <div style="font-size:11px; color:#64748b;">پیکیج لمٹس کم/زیادہ کرنے، تجدید اور کسٹم فیچرز کے لیے فوری رابطہ کریں</div>
                 </div>
             </div>
-            <a href="https://wa.me/923346800959?text=${encodeURIComponent(`السلام علیکم ڈویلپر صاحب!\nمیری ایجنسی: *${state.name}*\nموجودہ پیکیج: *${state.tier}*\nمجھے پیکیج کی قیمت یا بلز/بکرز/آئٹم لمٹ کے بارے میں رابطہ کرنا ہے۔`)}" target="_blank" style="background:#25D366; color:#fff; font-size:13px; font-weight:800; padding:8px 16px; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(37,211,102,0.35);">
+            <a href="https://wa.me/923346800959?text=${encodeURIComponent(`السلام علیکم ڈویلپر صاحب!\nمیری ایجنسی: *${state.name}*\nموجودہ پیکیج: *${currentPkgName}*\nمجھے پیکیج کی قیمت یا بلز/بکرز/آئٹم لمٹ کے بارے میں رابطہ کرنا ہے۔`)}" target="_blank" style="background:#25D366; color:#fff; font-size:13px; font-weight:800; padding:8px 16px; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(37,211,102,0.35);">
                 <i class="fab fa-whatsapp"></i> Chat WhatsApp
             </a>
         </div>
@@ -745,7 +1067,7 @@
                 <i class="fas ${mod.icon}"></i>
             </div>
             <h3 style="margin:0 0 4px 0; font-size:20px; font-weight:800; color:#0f172a;">
-                ${mod.nameEn} <span style="font-size:16px; color:#64748b;">(${mod.nameUr})</span>
+                ${escapeHtml(mod.nameEn)} <span style="font-size:16px; color:#64748b;">(${escapeHtml(mod.nameUr)})</span>
             </h3>
             <div style="display:inline-block; margin-bottom:12px; padding:3px 10px; background:#fee2e2; color:#b91c1c; border-radius:12px; font-size:12px; font-weight:800;">
                 ${headlineUr}
@@ -755,12 +1077,12 @@
             </p>
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; font-size:12px; color:#334155; margin-bottom:8px; text-align:left;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                    <span>🏢 Agency: <b>${state.name}</b></span>
-                    <span>Status: <b style="color:${state.isExpired ? '#ef4444' : '#10b981'};">${state.isExpired ? 'EXPIRED' : state.tier.toUpperCase()}</b></span>
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px; gap:8px;">
+                    <span>🏢 Agency: <b>${escapeHtml(state.name)}</b></span>
+                    <span>Status: <b style="color:${state.isExpired ? '#ef4444' : '#10b981'};">${state.isExpired ? 'EXPIRED' : escapeHtml(currentPkgName)}</b></span>
                 </div>
-                <div style="display:flex; justify-content:space-between;">
-                    <span>📅 Valid Till: <b>${state.expiry}</b></span>
+                <div style="display:flex; justify-content:space-between; gap:8px;">
+                    <span>📅 Valid Till: <b>${escapeHtml(state.expiry)}</b></span>
                     <span>💵 Current Fee: <b>Rs ${state.fee.toLocaleString()}</b></span>
                 </div>
             </div>
@@ -769,7 +1091,7 @@
             ${developerWhatsAppHtml}
 
             <div style="font-size:13px; font-weight:800; color:#0f172a; margin-top:10px; text-align:left;">
-                💼 دستیاب پیکیجز، فیس اور لمٹس (Available Packages & Limits):
+                💼 دستیاب پیکیجز، فیس اور لمٹس (Available Packages &amp; Limits):
             </div>
             ${pkgGridHtml}
 
@@ -803,7 +1125,7 @@
             const message = encodeURIComponent(
                 `السلام علیکم ڈویلپر صاحب!\n\n` +
                 `میری ایجنسی: *${agencyName}*\n` +
-                `اکاؤنٹ اسٹیٹس: *${state.isExpired ? 'Expired' : state.tier}*\n` +
+                `اکاؤنٹ اسٹیٹس: *${state.isExpired ? 'Expired' : currentPkgName}*\n` +
                 `ماڈیول یا پیکیج لمٹ اپ گریڈ درکار ہے: *${mod.nameEn} (${mod.nameUr})*\n\n` +
                 `براہ کرم فیس اور پیکیج ایکٹیویشن کی معلومات فراہم فرمائیں۔ شکریہ!`
             );
@@ -817,18 +1139,37 @@
         }
     }
 
-    // 6️⃣ SUBMIT UPGRADE REQUEST TO FIRESTORE
+    // 6️⃣ SUBMIT UPGRADE REQUEST TO FIRESTORE (Synced 100% with Super Admin's Live Website Packages)
     async function submitUpgradeRequest(mod, state, agencyData, userProfile) {
+        if (!hasCloudSyncedPackages) {
+            try { await syncPackagesFromCloud(); } catch (_) {}
+        } else {
+            hydratePackagesFromCache();
+        }
+
+        const liveWebsitePackages = getPublicWebsitePackages({ excludeFree: true });
+        if (liveWebsitePackages.length === 0) {
+            await Swal.fire({
+                icon: 'info',
+                title: 'پیکیجز دستیاب نہیں',
+                html: 'اس وقت ویب سائٹ پر کوئی پیڈ پیکیج لائیو نہیں ہے۔ براہِ کرم کسٹم پیکیج کے لیے سپر ایڈمن سے واٹس ایپ <b>+923346800959</b> پر رابطہ کریں۔'
+            });
+            return;
+        }
+
+        const optionsHtml = liveWebsitePackages.map(p => {
+            const label = escapeHtml(p.name || p.nameEn || p.id);
+            const feeTxt = Number(p.fee || 0).toLocaleString();
+            return `<option value="${escapeHtml(p.id)}">${label} (Rs. ${feeTxt} / mo)</option>`;
+        }).join('');
+
         const { value: reqData } = await Swal.fire({
             title: '📩 فیس ادائیگی یا اپ گریڈ درخواست',
             html: `
                 <div style="text-align:left; font-size:13px;">
                     <label><b>مطلوبہ پیکیج منتخب کریں (Select Target Package):</b></label>
                     <select id="reqPkgSelect" class="swal2-input" style="margin-top:4px; margin-bottom:12px;">
-                        <option value="starter_single">🏪 Single Agency Pro (Rs. 2,000 / mo)</option>
-                        <option value="wholesale_dist">📦 Wholesale Distribution Pro (Rs. 3,500 / mo)</option>
-                        <option value="multi_pro">🏢 Multi-Agency Pro (Rs. 5,000 / mo)</option>
-                        <option value="enterprise_multi">👑 Enterprise Mega Multi (Rs. 10,000 / mo)</option>
+                        ${optionsHtml}
                     </select>
 
                     <label><b>ادائیگی کی رسید یا Trx ID (Payment Reference / Note):</b></label>
@@ -839,8 +1180,11 @@
             confirmButtonText: '✅ درخواست بھیجیں (Submit)',
             confirmButtonColor: '#10b981',
             preConfirm: () => {
+                const pkgId = document.getElementById('reqPkgSelect').value;
+                const chosenPkg = SAAS_PACKAGES[pkgId] || null;
                 return {
-                    packageId: document.getElementById('reqPkgSelect').value,
+                    packageId: pkgId,
+                    packageName: (chosenPkg && (chosenPkg.name || chosenPkg.nameEn)) || pkgId,
                     trxId: (document.getElementById('reqTrxId').value || '').trim()
                 };
             }
@@ -859,6 +1203,7 @@
                         userEmail: (userProfile && userProfile.email) || 'unknown',
                         currentTier: state.tier,
                         requestedPackageId: reqData.packageId,
+                        requestedPackageName: reqData.packageName,
                         paymentNote: reqData.trxId,
                         requestedModule: mod.id,
                         status: 'pending',
@@ -868,7 +1213,7 @@
                     Swal.fire({
                         icon: 'success',
                         title: '🎉 درخواست کامیابی سے بھیج دی گئی!',
-                        html: `سپر ایڈمن کو آپ کی اپ گریڈ درخواست موصول ہو گئی ہے۔ جیسے ہی فیس تصدیق ہو گی، آپ کا ماڈیول <b>${mod.nameEn}</b> فوری طور پر ان لاک ہو جائے گا۔`
+                        html: `سپر ایڈمن کو آپ کی اپ گریڈ درخواست (<b>${escapeHtml(reqData.packageName)}</b>) موصول ہو گئی ہے۔ جیسے ہی فیس تصدیق ہو گی، آپ کا پیکیج فوری طور پر ایکٹیو ہو جائے گا۔`
                     });
                 } else {
                     Swal.fire('درخواست محفوظ ہو گئی!', 'سپر ایڈمن جلد رابطہ کرے گا۔', 'success');
@@ -949,6 +1294,10 @@
         GLOBAL_FEATURE_FLAGS_CACHE_KEY,
         isGlobalGpsEnabled,
         setGlobalGpsEnabledCache,
+        isGlobalAiBotLiveApiEnabled,
+        getGlobalAiBotEngineMode,
+        setGlobalAiBotModeCache,
+        getPublicWebsitePackages,
         evaluateAgency,
         checkModuleAccess,
         getPackageAllowedModules,
