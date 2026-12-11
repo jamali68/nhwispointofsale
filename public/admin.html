@@ -821,35 +821,50 @@
                 </div>
             </div>
 
-            <!-- 🤖 GLOBAL SUPER ADMIN DUAL-SIDE MASTER SWITCH: AI BOT ENGINE (LEFT: LOCAL BOT | RIGHT: LIVE GEMINI API) -->
-            <div id="globalAiBotModeCard" style="margin-bottom:18px; padding:16px 18px; border-radius:14px; border:1.5px solid #bae6fd; background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-                <div style="flex:1 1 320px; min-width:0;">
+            <!-- 🤖 GLOBAL SUPER ADMIN MASTER SWITCH: AI BOT ENGINE (VERTICAL CHECKLIST — LOCAL BOT vs LIVE GEMINI API) -->
+            <div id="globalAiBotModeCard" style="margin-bottom:18px; padding:16px 18px; border-radius:14px; border:1.5px solid #bae6fd; background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%); display:flex; flex-direction:column; gap:12px; box-sizing:border-box; width:100%;">
+                <div style="width:100%; min-width:0;">
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;">
                         <span style="font-size:15px; font-weight:900; color:#0f172a; display:inline-flex; align-items:center; gap:7px;">
                             <i class="fas fa-robot" id="globalAiBotModeIcon" style="color:#0284c7;"></i>
-                            <span data-eb-en="Global AI Bot Engine Switch (Local Bot vs Live Gemini API)" data-eb-ur="گلوبل اے آئی بوٹ انجن سوئچ (لوکل بوٹ بمقابلہ لائیو جیمنائی API)">Global AI Bot Engine Switch (Local Bot vs Live Gemini API)</span>
+                            <span data-eb-en="Global AI Bot Engine Switch" data-eb-ur="گلوبل اے آئی بوٹ انجن سوئچ">Global AI Bot Engine Switch</span>
                         </span>
                         <span id="globalAiBotStatusPill" style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;">
-                            🤖 Left: Local Offline Bot Active
+                            ✅ Active: Local Offline Bot
                         </span>
                     </div>
                     <div id="globalAiBotModeHint" style="font-size:12px; color:#475569; line-height:1.55;">
-                        <span data-eb-en="Left Side (OFF): Uses the built-in 100% Local Offline Smart Bot (0 API calls). Right Side (ON): Routes questions live through the server-side Google Gemini API proxy while keeping active-store figures and security protections intact." data-eb-ur="بائیں طرف (OFF / لوکل بوٹ): بلٹ ان لوکل آف لائن بوٹ کام کرے گا۔ دائیں طرف (ON / لائیو API): سوالات سرور کے ذریعے لائیو گوگل Gemini API سے حل ہوں گے اور اسٹور سیکیورٹی برقرار رہے گی۔">
-                            Left Side (OFF): Uses the built-in 100% Local Offline Smart Bot (0 API calls). Right Side (ON): Routes questions live through the server-side Google Gemini API proxy while keeping active-store figures and security protections intact.
+                        <span data-eb-en="Tick the AI Bot engine you want active below — your selection applies live immediately across the app." data-eb-ur="نیچے جس اے آئی بوٹ کو فعال کرنا ہو اس پر ٹک (✅) لگائیں — فوری طور پر لائیو اپلائی ہو کر کام شروع کر دے گا۔">
+                            Tick the AI Bot engine you want active below — your selection applies live immediately across the app.
                         </span>
                     </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0; background:#ffffff; border:1.5px solid #cbd5e1; padding:6px; border-radius:12px; box-shadow:0 2px 8px rgba(15,23,42,0.06);">
-                    <button type="button" id="btnAiBotModeLocal" onclick="setGlobalAiBotEngineMode('local')" style="border:none; padding:8px 13px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer; background:#0284c7; color:#ffffff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-                        <i class="fas fa-microchip"></i>
-                        <span data-eb-en="⬅️ Local Bot (OFF)" data-eb-ur="⬅️ لوکل بوٹ (OFF)">⬅️ Local Bot (OFF)</span>
+                <div style="display:flex; flex-direction:column; gap:10px; width:100%; box-sizing:border-box;">
+                    <button type="button" id="btnAiBotModeLocal" onclick="setGlobalAiBotEngineMode('local')" style="width:100%; box-sizing:border-box; text-align:left; border:2px solid #0284c7; padding:12px 14px; border-radius:12px; cursor:pointer; background:#ffffff; color:#0f172a; transition:all 0.2s; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 3px 10px rgba(2,132,199,0.14);">
+                        <span style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                            <input type="checkbox" id="chkAiBotModeLocal" checked onclick="event.stopPropagation()" onchange="setGlobalAiBotEngineMode(this.checked ? 'local' : 'live_api')" style="width:20px; height:20px; accent-color:#059669; cursor:pointer; flex-shrink:0;">
+                            <span style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+                                <span style="font-weight:800; font-size:13.5px; color:#0f172a; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                    <i class="fas fa-microchip" style="color:#0284c7;"></i>
+                                    <span data-eb-en="Local Offline Bot (Built-in)" data-eb-ur="لوکل آف لائن بوٹ (بلٹ ان)">Local Offline Bot (Built-in)</span>
+                                </span>
+                                <span style="font-size:11.5px; color:#64748b; font-weight:600;" data-eb-en="100% offline local smart assistant — 0 API calls" data-eb-ur="100% آف لائن لوکل اسمارٹ بوٹ — بغیر کسی API کال کے">100% offline local smart assistant — 0 API calls</span>
+                            </span>
+                        </span>
+                        <span id="badgeAiBotLocalActive" style="font-size:11px; font-weight:800; padding:4px 9px; border-radius:999px; background:#dcfce7; color:#15803d; border:1px solid #86efac; white-space:nowrap; flex-shrink:0;">✅ Active</span>
                     </button>
-                    <label style="display:inline-flex; align-items:center; padding:0 4px; cursor:pointer;" title="Left: Local Bot | Right: Live Gemini API">
-                        <input type="checkbox" id="globalAiBotModeToggle" onchange="setGlobalAiBotEngineMode(this.checked ? 'live_api' : 'local')" style="width:18px; height:18px; accent-color:#059669; cursor:pointer;">
-                    </label>
-                    <button type="button" id="btnAiBotModeLiveApi" onclick="setGlobalAiBotEngineMode('live_api')" style="border:none; padding:8px 13px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer; background:#f1f5f9; color:#475569; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-                        <i class="fas fa-bolt"></i>
-                        <span data-eb-en="Live Gemini API (ON) ➡️" data-eb-ur="لائیو API آن ➡️">Live Gemini API (ON) ➡️</span>
+                    <button type="button" id="btnAiBotModeLiveApi" onclick="setGlobalAiBotEngineMode('live_api')" style="width:100%; box-sizing:border-box; text-align:left; border:1.5px solid #cbd5e1; padding:12px 14px; border-radius:12px; cursor:pointer; background:#f8fafc; color:#475569; transition:all 0.2s; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                        <span style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                            <input type="checkbox" id="globalAiBotModeToggle" onclick="event.stopPropagation()" onchange="setGlobalAiBotEngineMode(this.checked ? 'live_api' : 'local')" style="width:20px; height:20px; accent-color:#059669; cursor:pointer; flex-shrink:0;">
+                            <span style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+                                <span style="font-weight:800; font-size:13.5px; color:#0f172a; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                    <i class="fas fa-bolt" style="color:#059669;"></i>
+                                    <span data-eb-en="Live Google Gemini API" data-eb-ur="لائیو گوگل Gemini API بوٹ">Live Google Gemini API</span>
+                                </span>
+                                <span style="font-size:11.5px; color:#64748b; font-weight:600;" data-eb-en="Live answers via server-side Google Gemini API" data-eb-ur="سرور کے ذریعے لائیو گوگل Gemini API سے جوابات">Live answers via server-side Google Gemini API</span>
+                            </span>
+                        </span>
+                        <span id="badgeAiBotLiveActive" style="font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; white-space:nowrap; flex-shrink:0;">OFF</span>
                     </button>
                 </div>
             </div>
@@ -1467,11 +1482,15 @@
         const card = document.getElementById('globalAiBotModeCard');
         const icon = document.getElementById('globalAiBotModeIcon');
         const pill = document.getElementById('globalAiBotStatusPill');
-        const chk = document.getElementById('globalAiBotModeToggle');
+        const chkLocal = document.getElementById('chkAiBotModeLocal');
+        const chkLive = document.getElementById('globalAiBotModeToggle');
         const btnLocal = document.getElementById('btnAiBotModeLocal');
         const btnLive = document.getElementById('btnAiBotModeLiveApi');
+        const badgeLocal = document.getElementById('badgeAiBotLocalActive');
+        const badgeLive = document.getElementById('badgeAiBotLiveActive');
 
-        if (chk) chk.checked = isLiveApi;
+        if (chkLocal) chkLocal.checked = !isLiveApi;
+        if (chkLive) chkLive.checked = isLiveApi;
         if (card) {
             card.style.borderColor = isLiveApi ? '#86efac' : '#bae6fd';
             card.style.background = isLiveApi
@@ -1484,18 +1503,32 @@
             pill.style.color = isLiveApi ? '#15803d' : '#0369a1';
             pill.style.borderColor = isLiveApi ? '#86efac' : '#7dd3fc';
             pill.textContent = isLiveApi
-                ? ebT('⚡ Right: Live Google Gemini API Active', '⚡ دائیں: لائیو گوگل Gemini API فعال')
-                : ebT('🤖 Left: Local Offline Bot Active', '🤖 بائیں: لوکل آف لائن بوٹ فعال');
+                ? ebT('✅ Active: Live Google Gemini API', '✅ فعال: لائیو گوگل Gemini API')
+                : ebT('✅ Active: Local Offline Bot', '✅ فعال: لوکل آف لائن بوٹ');
         }
         if (btnLocal) {
-            btnLocal.style.background = !isLiveApi ? '#0284c7' : '#f1f5f9';
-            btnLocal.style.color = !isLiveApi ? '#ffffff' : '#475569';
-            btnLocal.style.boxShadow = !isLiveApi ? '0 3px 8px rgba(2,132,199,0.28)' : 'none';
+            btnLocal.style.background = !isLiveApi ? '#ffffff' : '#f8fafc';
+            btnLocal.style.borderColor = !isLiveApi ? '#0284c7' : '#cbd5e1';
+            btnLocal.style.borderWidth = !isLiveApi ? '2px' : '1.5px';
+            btnLocal.style.boxShadow = !isLiveApi ? '0 3px 10px rgba(2,132,199,0.14)' : 'none';
         }
         if (btnLive) {
-            btnLive.style.background = isLiveApi ? '#059669' : '#f1f5f9';
-            btnLive.style.color = isLiveApi ? '#ffffff' : '#475569';
-            btnLive.style.boxShadow = isLiveApi ? '0 3px 8px rgba(5,150,105,0.28)' : 'none';
+            btnLive.style.background = isLiveApi ? '#ffffff' : '#f8fafc';
+            btnLive.style.borderColor = isLiveApi ? '#059669' : '#cbd5e1';
+            btnLive.style.borderWidth = isLiveApi ? '2px' : '1.5px';
+            btnLive.style.boxShadow = isLiveApi ? '0 3px 10px rgba(5,150,105,0.16)' : 'none';
+        }
+        if (badgeLocal) {
+            badgeLocal.textContent = !isLiveApi ? ebT('✅ Active', '✅ فعال') : ebT('OFF', 'بند');
+            badgeLocal.style.background = !isLiveApi ? '#dcfce7' : '#f1f5f9';
+            badgeLocal.style.color = !isLiveApi ? '#15803d' : '#64748b';
+            badgeLocal.style.borderColor = !isLiveApi ? '#86efac' : '#cbd5e1';
+        }
+        if (badgeLive) {
+            badgeLive.textContent = isLiveApi ? ebT('✅ Active', '✅ فعال') : ebT('OFF', 'بند');
+            badgeLive.style.background = isLiveApi ? '#dcfce7' : '#f1f5f9';
+            badgeLive.style.color = isLiveApi ? '#15803d' : '#64748b';
+            badgeLive.style.borderColor = isLiveApi ? '#86efac' : '#cbd5e1';
         }
     }
 
@@ -1623,10 +1656,12 @@
     async function setGlobalAiBotEngineMode(targetModeOrBool) {
         const nextLive = targetModeOrBool === true || String(targetModeOrBool || '').toLowerCase() === 'live_api';
         const nextMode = nextLive ? 'live_api' : 'local';
-        const chk = document.getElementById('globalAiBotModeToggle');
+        const chkLocal = document.getElementById('chkAiBotModeLocal');
+        const chkLive = document.getElementById('globalAiBotModeToggle');
         const btnLocal = document.getElementById('btnAiBotModeLocal');
         const btnLive = document.getElementById('btnAiBotModeLiveApi');
-        if (chk) chk.disabled = true;
+        if (chkLocal) chkLocal.disabled = true;
+        if (chkLive) chkLive.disabled = true;
         if (btnLocal) btnLocal.disabled = true;
         if (btnLive) btnLive.disabled = true;
 
@@ -1665,14 +1700,15 @@
                 showConfirmButton: false,
                 icon: 'success',
                 title: nextLive
-                    ? ebT('⚡ AI Bot Switched to Right: Live Google Gemini API ON', '⚡ اے آئی بوٹ دائیں طرف سیٹ: لائیو گوگل Gemini API آن ہو گیا')
-                    : ebT('🤖 AI Bot Switched to Left: Local Offline Bot Active', '🤖 اے آئی بوٹ بائیں طرف سیٹ: لوکل آف لائن بوٹ فعال ہو گیا')
+                    ? ebT('✅ Live Google Gemini API Selected & Applied Live', '✅ لائیو گوگل Gemini API منتخب اور لائیو فعال ہو گیا')
+                    : ebT('✅ Local Offline Bot Selected & Applied Live', '✅ لوکل آف لائن بوٹ منتخب اور لائیو فعال ہو گیا')
             });
         } catch (err) {
             updateGlobalAiBotModeUI(globalAiBotLiveApiEnabled);
             Swal.fire(ebT('Sync Failed', 'سنک ناکام'), (err && err.message) || 'Unknown error', 'error');
         } finally {
-            if (chk) chk.disabled = false;
+            if (chkLocal) chkLocal.disabled = false;
+            if (chkLive) chkLive.disabled = false;
             if (btnLocal) btnLocal.disabled = false;
             if (btnLive) btnLive.disabled = false;
         }
