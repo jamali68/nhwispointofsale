@@ -251,16 +251,16 @@
           detailUr: '"Register New Store" کھولیں اور ہر دکان کو اس کی درست کاروباری کیٹیگری (موبائل، میڈیکل، بکس، ریسٹورنٹ، ڈسٹری بیوٹر یا ہول سیلر) تفویض کریں تاکہ پوری ایپ اور یوزر گائیڈ خودکار اس کے مطابق سیٹ ہو۔'
         },
         {
-          headingEn: 'Manage Client Stores, Permissions & Active/Suspend Status',
-          headingUr: 'رجسٹرڈ دکانوں کا کنٹرول، پرمیشنز اور اسٹیٹس منیج کریں',
-          detailEn: 'In Client Stores & Governance (admin.html#tabAgencies), search any store, inspect its owner/category/plan, toggle individual module overrides, extend subscription dates, or suspend unpaid accounts.',
-          detailUr: '"Client Stores & Governance" میں کسی بھی دکان کا پیکیج، ماڈیول پرمیشنز، ایکسپائری تاریخ اپڈیٹ کریں یا عدم ادائیگی پر اکاؤنٹ عارضی معطل کریں۔'
+          headingEn: 'Filter & Sort Client Stores (New to Old / Date Ranges) & Manage Permissions',
+          headingUr: 'رجسٹرڈ دکانوں کی ترتیب (نئے سے پرانے / تاریخ فلٹرز) اور پرمیشنز منیج کریں',
+          detailEn: 'In Client Stores & Governance (admin.html#tabAgencies), newly created accounts appear at the top by default (New to Old), or switch to Old to New. Filter accounts by All Time, Last 7d, 15d, 30d, 3m, 6m, 1y, or a Custom Date Range, search any store, toggle per-shop permissions (including Customer Online Portal and FBR Invoicing), extend expiry dates, or suspend unpaid accounts.',
+          detailUr: '"Client Stores & Governance" میں نئے بننے والے اکاؤنٹس بائی ڈیفالٹ سب سے اوپر (New to Old) نظر آتے ہیں، اور آپ Old to New ترتیب یا Last 7d، 15d، 30d، 3m، 6m، 1y اور Custom Date Range فلٹرز لگا کر کسی بھی دکان کا پیکیج، کسٹمر آن لائن پورٹل/ماڈیول پرمیشنز، ایکسپائری تاریخ یا اسٹیٹس اپڈیٹ کر سکتے ہیں۔'
         },
         {
-          headingEn: 'Customize SaaS Packages & Process Upgrade Requests',
-          headingUr: 'پیکیجز کسٹمائز کریں اور اپ گریڈ درخواستیں منظور کریں',
-          detailEn: 'Use Customizable Packages (admin.html#tabPackages) to configure pricing and included modules per plan, and check Upgrade Requests (admin.html#tabRequests) daily to approve paying upgrades in one click.',
-          detailUr: '"Customizable Packages" سے پلانز اور فیچرز سیٹ کریں، اور "Upgrade Requests" میں دکانداروں کی بھیجی گئی اپ گریڈ درخواستیں ایک کلک میں منظور کریں۔'
+          headingEn: 'Customize SaaS Packages (Including Customer Online Portal) & Approve Upgrades',
+          headingUr: 'پیکیجز کسٹمائز کریں (بشمول کسٹمر آن لائن پورٹل) اور اپ گریڈ درخواستیں منظور کریں',
+          detailEn: 'Use Customizable Packages (admin.html#tabPackages) to configure pricing and toggle included modules per plan (such as Customer Online Store & Khata Portal, FBR Invoicing, and Order Bookers), and check Upgrade Requests (admin.html#tabRequests) daily to approve paying upgrades in one click.',
+          detailUr: '"Customizable Packages" سے پلانز کی قیمت اور شامل ماڈیولز (بشمول کسٹمر آن لائن اسٹور و کھاتہ پورٹل، ایف بی آر اور آرڈر بکرز) سیٹ کریں، اور "Upgrade Requests" میں دکانداروں کی درخواستیں ایک کلک میں منظور کریں۔'
         },
         {
           headingEn: 'Review Store Intelligence Leaderboard & Monthly Revenue',

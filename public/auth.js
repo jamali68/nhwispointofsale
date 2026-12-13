@@ -715,6 +715,8 @@ document.addEventListener('DOMContentLoaded', function() {
                             resolvedAgencyId = uDoc.data().agencyId || '';
                             if (resolvedRole === 'super-admin') {
                                 targetUrl = 'admin.html';
+                            } else if (resolvedRole === 'customer') {
+                                targetUrl = resolvedAgencyId ? ('customer-portal.html?shop=' + encodeURIComponent(resolvedAgencyId)) : 'customer-portal.html';
                             }
                         }
                     } catch (eR) {

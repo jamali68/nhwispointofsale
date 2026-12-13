@@ -757,7 +757,24 @@
                         <option value="medium" data-eb-en="🟡 Medium Stock (Moderate)" data-eb-ur="درمیانہ اسٹاک">🟡 Medium Stock (Moderate)</option>
                         <option value="low" data-eb-en="🔴 Low Stock (Alert / Restock)" data-eb-ur="کم اسٹاک / الرٹ">🔴 Low Stock (Alert / Restock)</option>
                     </select>
+                    <select id="agencyDateFilter" style="padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:600; background:#fff; outline:none; color:#1e293b;">
+                        <option value="all" data-eb-en="📅 Joined: All Time" data-eb-ur="تاریخ شمولیت: تمام">📅 Joined: All Time</option>
+                        <option value="7d" data-eb-en="🆕 Last 7 Days" data-eb-ur="گزشتہ 7 دن">🆕 Last 7 Days</option>
+                        <option value="15d" data-eb-en="📆 Last 15 Days" data-eb-ur="گزشتہ 15 دن">📆 Last 15 Days</option>
+                        <option value="30d" data-eb-en="🗓️ Last 30 Days" data-eb-ur="گزشتہ 30 دن">🗓️ Last 30 Days</option>
+                        <option value="3m" data-eb-en="🗓️ Last 3 Months" data-eb-ur="گزشتہ 3 ماہ">🗓️ Last 3 Months</option>
+                        <option value="6m" data-eb-en="🗓️ Last 6 Months" data-eb-ur="گزشتہ 6 ماہ">🗓️ Last 6 Months</option>
+                        <option value="1y" data-eb-en="🗓️ Last 1 Year" data-eb-ur="گزشتہ 1 سال">🗓️ Last 1 Year</option>
+                        <option value="custom" data-eb-en="🎯 Custom Range" data-eb-ur="مخصوص تاریخ کی حد">🎯 Custom Range</option>
+                    </select>
+                    <div id="agencyCustomDateRange" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <input type="date" id="agencyDateFrom" title="From Date" style="padding:6px 9px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:600; background:#fff; outline:none; color:#1e293b;">
+                        <span style="font-size:12px; font-weight:700; color:#64748b;">→</span>
+                        <input type="date" id="agencyDateTo" title="To Date" style="padding:6px 9px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:600; background:#fff; outline:none; color:#1e293b;">
+                    </div>
                     <select id="agencySortFilter" style="padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:600; background:#fff; outline:none; color:#1e293b;">
+                        <option value="newest" selected data-eb-en="🆕 Sort: New to Old" data-eb-ur="ترتیب: نئے سے پرانے">🆕 Sort: New to Old</option>
+                        <option value="oldest" data-eb-en="🕰️ Sort: Old to New" data-eb-ur="ترتیب: پرانے سے نئے">🕰️ Sort: Old to New</option>
                         <option value="sales" data-eb-en="💰 Sort: Highest Sales" data-eb-ur="ترتیب: سب سے زیادہ سیلز">💰 Sort: Highest Sales</option>
                         <option value="bills" data-eb-en="🧾 Sort: Most Bills" data-eb-ur="ترتیب: سب سے زیادہ بلز">🧾 Sort: Most Bills</option>
                         <option value="today" data-eb-en="⚡ Sort: Most Today Bills" data-eb-ur="ترتیب: آج کے سب سے زیادہ بلز">⚡ Sort: Most Today Bills</option>
@@ -1180,7 +1197,7 @@
     }
     function ebRefreshStaticSelects() {
         ebPopulateCategoryFilter(document.getElementById('agencyCategoryFilter'));
-        ['agencyStatusFilter', 'agencyGradeFilter', 'agencyStockFilter', 'agencySortFilter', 'agType', 'agDuration'].forEach(id => {
+        ['agencyStatusFilter', 'agencyGradeFilter', 'agencyStockFilter', 'agencyDateFilter', 'agencySortFilter', 'agType', 'agDuration'].forEach(id => {
             ebBilingualizeSelectOptions(document.getElementById(id));
         });
     }
@@ -1218,6 +1235,7 @@
         { id: 'stock', label: '📦 Stock & Inventory Manager', labelUr: 'اسٹاک و انوینٹری مینیجر', defaultOn: true },
         { id: 'ai_bot', label: '🤖 Built-in Auto-Reply AI Bot', labelUr: 'آٹو ریپلائی اے آئی بوٹ', defaultOn: true },
         { id: 'fbr_invoicing', label: '🇵🇰 FBR / PRA / SRB Tax Invoicing & QR', labelUr: 'ایف بی آر / پی آر اے ڈیجیٹل ٹیکس انوائسنگ' },
+        { id: 'customer_portal', label: '🛒 Customer Online Store & Khata Portal', labelUr: 'کسٹمر آن لائن اسٹور اور کھاتہ پورٹل' },
         { id: 'booker_orders', label: '📋 Booker Orders & Dispatch', labelUr: 'بکر آرڈرز و ڈسپیچ' },
         { id: 'delivery_returns', label: '🚚 Van Dispatch & Return', labelUr: 'وین ڈسپیچ و واپسی' },
         { id: 'claims', label: '⚠️ Damage & Claims', labelUr: 'ڈیمیج و کلیمز' },
@@ -1255,7 +1273,7 @@
                 booker_orders: false, delivery_returns: false, claims: false,
                 expenses: false, alerts: false, reports: false, profit: false,
                 owner: false, backup: false, session_security: false, multi_agency: false,
-                fbr_invoicing: false, gps_tracking: false
+                fbr_invoicing: false, customer_portal: false, gps_tracking: false
             }
         },
         starter_single: {
@@ -1275,7 +1293,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: false,
-                fbr_invoicing: true, gps_tracking: false
+                fbr_invoicing: true, customer_portal: true, gps_tracking: false
             }
         },
         wholesale_dist: {
@@ -1295,7 +1313,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: false,
-                fbr_invoicing: true, gps_tracking: false
+                fbr_invoicing: true, customer_portal: true, gps_tracking: false
             }
         },
         multi_pro: {
@@ -1315,7 +1333,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                fbr_invoicing: true, gps_tracking: false
+                fbr_invoicing: true, customer_portal: true, gps_tracking: false
             }
         },
         enterprise_multi: {
@@ -1335,7 +1353,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                fbr_invoicing: true, gps_tracking: false
+                fbr_invoicing: true, customer_portal: true, gps_tracking: false
             }
         }
     };
@@ -2957,6 +2975,7 @@
                         session_security: true,
                         multi_agency: isMulti,
                         fbr_invoicing: true,
+                        customer_portal: true,
                         gps_tracking: false
                     };
                     await db.collection('packages').doc(formValues.id).set({
@@ -3022,8 +3041,40 @@
     let currentAgencyStatusFilter = 'all';
     let currentAgencyGradeFilter = 'all';
     let currentAgencyStockFilter = 'all';
-    let currentAgencySortFilter = 'sales';
+    let currentAgencyDateFilter = 'all';
+    let currentAgencyDateFrom = '';
+    let currentAgencyDateTo = '';
+    let currentAgencySortFilter = 'newest';
     let currentSearchQuery = '';
+
+    function getAgencyCreatedMs(ag) {
+        if (!ag) return 0;
+        const raw = ag.createdAt || ag.registeredAt || ag.joinedAt || ag.updatedAt || null;
+        if (!raw) return 0;
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+            return raw > 1e12 ? raw : raw * 1000;
+        }
+        if (typeof raw === 'object') {
+            if (typeof raw.toDate === 'function') {
+                const dt = raw.toDate();
+                return dt && !isNaN(dt.getTime()) ? dt.getTime() : 0;
+            }
+            if (typeof raw.seconds === 'number') {
+                return raw.seconds * 1000;
+            }
+        }
+        const parsed = Date.parse(String(raw));
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatAgencyCreatedDate(ms) {
+        if (!ms) return '—';
+        try {
+            return new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        } catch (_) {
+            return new Date(ms).toISOString().slice(0, 10);
+        }
+    }
 
     function initAgencyFilters() {
         const catSel = document.getElementById('agencyCategoryFilter');
@@ -3063,9 +3114,48 @@
             });
         }
 
+        const dateSel = document.getElementById('agencyDateFilter');
+        const customBox = document.getElementById('agencyCustomDateRange');
+        const dateFromInp = document.getElementById('agencyDateFrom');
+        const dateToInp = document.getElementById('agencyDateTo');
+        if (dateSel && !dateSel.dataset.initialized) {
+            dateSel.dataset.initialized = 'true';
+            dateSel.addEventListener('change', function() {
+                currentAgencyDateFilter = this.value;
+                if (customBox) {
+                    customBox.style.display = this.value === 'custom' ? 'flex' : 'none';
+                }
+                if (this.value === 'custom' && dateFromInp && dateToInp && !dateFromInp.value && !dateToInp.value) {
+                    const now = new Date();
+                    const past = new Date(now.getTime() - 30 * 86400000);
+                    const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    dateFromInp.value = toIso(past);
+                    dateToInp.value = toIso(now);
+                    currentAgencyDateFrom = dateFromInp.value;
+                    currentAgencyDateTo = dateToInp.value;
+                }
+                renderAgenciesList();
+            });
+        }
+        if (dateFromInp && !dateFromInp.dataset.initialized) {
+            dateFromInp.dataset.initialized = 'true';
+            dateFromInp.addEventListener('change', function() {
+                currentAgencyDateFrom = this.value;
+                renderAgenciesList();
+            });
+        }
+        if (dateToInp && !dateToInp.dataset.initialized) {
+            dateToInp.dataset.initialized = 'true';
+            dateToInp.addEventListener('change', function() {
+                currentAgencyDateTo = this.value;
+                renderAgenciesList();
+            });
+        }
+
         const sortSel = document.getElementById('agencySortFilter');
         if (sortSel && !sortSel.dataset.initialized) {
             sortSel.dataset.initialized = 'true';
+            sortSel.value = currentAgencySortFilter;
             sortSel.addEventListener('change', function() {
                 currentAgencySortFilter = this.value;
                 renderAgenciesList();
@@ -3399,11 +3489,59 @@
                 return false;
             }
 
+            // Account creation date filter match (7d, 15d, 30d, 3m, 6m, 1y, custom range)
+            if (currentAgencyDateFilter !== 'all') {
+                const createdMs = getAgencyCreatedMs(ag);
+                if (!createdMs) return false;
+                const now = new Date();
+                const nowMs = now.getTime();
+                if (currentAgencyDateFilter === '7d') {
+                    if (createdMs < nowMs - 7 * 86400000) return false;
+                } else if (currentAgencyDateFilter === '15d') {
+                    if (createdMs < nowMs - 15 * 86400000) return false;
+                } else if (currentAgencyDateFilter === '30d') {
+                    if (createdMs < nowMs - 30 * 86400000) return false;
+                } else if (currentAgencyDateFilter === '3m') {
+                    const cutoff3m = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()).getTime();
+                    if (createdMs < cutoff3m) return false;
+                } else if (currentAgencyDateFilter === '6m') {
+                    const cutoff6m = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate()).getTime();
+                    if (createdMs < cutoff6m) return false;
+                } else if (currentAgencyDateFilter === '1y') {
+                    const cutoff1y = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()).getTime();
+                    if (createdMs < cutoff1y) return false;
+                } else if (currentAgencyDateFilter === 'custom') {
+                    let fromStr = currentAgencyDateFrom;
+                    let toStr = currentAgencyDateTo;
+                    if (fromStr && toStr && fromStr > toStr) {
+                        const tmp = fromStr;
+                        fromStr = toStr;
+                        toStr = tmp;
+                    }
+                    if (fromStr) {
+                        const fromMs = new Date(fromStr + 'T00:00:00').getTime();
+                        if (Number.isFinite(fromMs) && createdMs < fromMs) return false;
+                    }
+                    if (toStr) {
+                        const toMs = new Date(toStr + 'T23:59:59.999').getTime();
+                        if (Number.isFinite(toMs) && createdMs > toMs) return false;
+                    }
+                }
+            }
+
             return true;
         });
 
-        // Sort agencies
+        // Sort agencies (Default: New to Old — newest accounts at the top)
         filtered.sort((a, b) => {
+            if (currentAgencySortFilter === 'oldest') {
+                const diff = getAgencyCreatedMs(a) - getAgencyCreatedMs(b);
+                if (diff !== 0) return diff;
+                return String(a.name || '').localeCompare(String(b.name || ''));
+            }
+            if (currentAgencySortFilter === 'sales') {
+                return (b.totalSales || 0) - (a.totalSales || 0);
+            }
             if (currentAgencySortFilter === 'bills') {
                 return (b.totalBills || 0) - (a.totalBills || 0);
             }
@@ -3416,9 +3554,18 @@
             if (currentAgencySortFilter === 'stockLow') {
                 return (a.stockUnits || 0) - (b.stockUnits || 0);
             }
-            // default 'sales'
-            return (b.totalSales || 0) - (a.totalSales || 0);
+            // default 'newest' (New to Old)
+            const diff = getAgencyCreatedMs(b) - getAgencyCreatedMs(a);
+            if (diff !== 0) return diff;
+            return String(a.name || '').localeCompare(String(b.name || ''));
         });
+
+        const countEl = document.getElementById('agencyCount');
+        if (countEl) {
+            countEl.innerText = filtered.length === allAgencies.length
+                ? String(allAgencies.length)
+                : `${filtered.length} / ${allAgencies.length}`;
+        }
 
         if (filtered.length === 0) {
             container.innerHTML = `<div class="empty-state">${ebMix('No client agency matched! Try changing search or filters.', 'کوئی کلائنٹ ایجنسی نہیں ملی! تلاش یا فلٹرز تبدیل کریں۔')}</div>`;
@@ -3481,6 +3628,7 @@
                     <span>📧 ${ag.ownerEmail || ebT('No Email', 'ای میل نہیں')}</span>
                     <span>📱 ${ag.mobile || ag.ownerMobile || '—'}</span>
                     <span>💵 ${ebT('Fee:', 'فیس:')} <b>Rs ${fee.toLocaleString()} / ${ebT('mo', 'ماہ')}</b></span>
+                    <span>🗓️ ${ebT('Created:', 'اکاؤنٹ تاریخ:')} <b>${formatAgencyCreatedDate(getAgencyCreatedMs(ag))}</b></span>
                     <span>📅 ${ebT('Valid Till:', 'میعاد تا:')} <b>${expiry}</b></span>
                 </div>
 
@@ -3844,6 +3992,9 @@
                             <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#065f46; font-weight:800; grid-column:1 / -1; background:#f0fdf4; border:1px solid #86efac; padding:7px 10px; border-radius:7px; margin-top:4px;">
                                 <input type="checkbox" id="permFbrInvoicing" ${curPerms.fbr_invoicing !== false ? 'checked' : ''}> <span>${ebMix('🇵🇰 FBR / PRA / SRB Digital Tax Invoicing, QR Code & Annex-C Portal', 'ایف بی آر / پی آر اے / ایس آر بی ڈیجیٹل ٹیکس انوائسنگ اور کیو آر کوڈ')}</span>
                             </label>
+                            <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#047857; font-weight:800; grid-column:1 / -1; background:#ecfdf5; border:1px solid #6ee7b7; padding:7px 10px; border-radius:7px; margin-top:4px;">
+                                <input type="checkbox" id="permCustomerPortal" ${curPerms.customer_portal !== false ? 'checked' : ''}> <span>${ebMix('🛒 Customer Online Store, Ordering & Khata Portal', 'کسٹمر آن لائن اسٹور، آرڈرنگ اور کھاتہ پورٹل')}</span>
+                            </label>
                             <label style="cursor:pointer; display:flex; align-items:center; gap:6px; color:#059669; font-weight:800; grid-column:1 / -1; background:#ecfdf5; border:1px solid #6ee7b7; padding:7px 10px; border-radius:7px; margin-top:4px;">
                                 <input type="checkbox" id="permGpsTracking" ${curPerms.gps_tracking === true ? 'checked' : ''}> <span>${ebMix('📍 GPS Live Location & Booker Check-In (Paid Add-On — Default Locked 🔒)', 'لائیو GPS لوکیشن اور بکر چیک اِن (پیڈ ایڈ آن)')}</span>
                             </label>
@@ -3873,6 +4024,7 @@
                     alerts: 'permAlerts',
                     multi_agency: 'permMultiBranch',
                     fbr_invoicing: 'permFbrInvoicing',
+                    customer_portal: 'permCustomerPortal',
                     gps_tracking: 'permGpsTracking'
                 };
                 if (pkgSel) {
@@ -3926,6 +4078,7 @@
                         multi_agency: document.getElementById('permMultiBranch').checked,
                         image_url_input: document.getElementById('permImageUrlInput') ? document.getElementById('permImageUrlInput').checked : false,
                         fbr_invoicing: document.getElementById('permFbrInvoicing') ? document.getElementById('permFbrInvoicing').checked : true,
+                        customer_portal: document.getElementById('permCustomerPortal') ? document.getElementById('permCustomerPortal').checked : true,
                         gps_tracking: document.getElementById('permGpsTracking') ? document.getElementById('permGpsTracking').checked : false
                     }
                 };

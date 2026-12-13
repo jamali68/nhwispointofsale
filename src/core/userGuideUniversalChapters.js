@@ -678,6 +678,109 @@ const UNIVERSAL_CORE_CHAPTERS = [
       }
     ],
     addedInVersion: '5.8.43'
+  },
+  {
+    id: 'customer_portal',
+    moduleId: 'customer_portal',
+    order: 20,
+    group: 'sales-customers',
+    categories: ['all'],
+    roles: ['super-admin', 'owner'],
+    isCore: false,
+    minTier: 'starter_single',
+    readMins: 5,
+    actionUrl: 'customer-portal-admin.html',
+    titleEn: 'Customer Online Store, Ordering & Khata Portal (Complete Point-to-Point Guide)',
+    titleUr: 'کسٹمر آن لائن اسٹور، آرڈرنگ اور کھاتہ پورٹل (مکمل پوائنٹ ٹو پوائنٹ گائیڈ)',
+    summaryEn: 'Complete step-by-step guide to running your shop-specific online store: instant price & HD photo updates without redeployment, 3 switchable catalog views, dual Mobile/Email login & self-signup, Wishlist, Customer Profile, Incoming Orders 1-click Approve-to-Bill, full Khata Ledger & PDF/WhatsApp Statement, and PWA App Install.',
+    summaryUr: 'اپنی دکان کے آن لائن اسٹور کی مکمل پوائنٹ ٹو پوائنٹ گائیڈ: بغیر ڈپلائے فوری ریٹ و ایچ ڈی تصاویر، 3 مختلف اسٹور ویوز، موبائل/ای میل لاگ اِن و سیلف سائن اپ، وش لسٹ، کسٹمر پروفائل، ایک کلک آرڈر سے بل و کھاتہ، مکمل کھاتہ اسٹیٹمنٹ (پرنٹ/واٹس ایپ) اور آف لائن PWA ایپ انسٹال۔',
+    whenToUseEn: 'Whenever you want existing Khata buyers or new walk-in customers to browse your shop’s live retail prices on mobile, place online orders directly, and check their own bills and pending Khata anytime.',
+    whenToUseUr: 'جب آپ چاہتے ہوں کہ آپ کے پرانے کھاتہ گاہک یا نئے کسٹمرز موبائل پر آپ کی دکان کے ریٹس دیکھ کر خود آن لائن آرڈر بھیجیں اور اپنا بل و ادھار کھاتہ چیک کر سکیں۔',
+    steps: [
+      {
+        headingEn: 'Point 1 — Turn ON Online Ordering & Share Your Shop Link / QR Poster',
+        headingUr: 'پوائنٹ 1 — آن لائن آرڈرنگ آن کریں اور دکان کا لنک یا QR پوسٹر شیئر کریں',
+        detailEn: 'Open "Customer Online Portal" from the sidebar. Keep Online Ordering ON, copy your unique shop link (?shop=YOUR_SHOP_ID), share it directly on WhatsApp, or open "Shop QR" to print and display at your shop counter.',
+        detailUr: 'سائیڈ بار سے "Customer Online Portal" کھولیں۔ Online Ordering آن رکھیں، اپنی دکان کا مخصوص لنک (?shop=YOUR_SHOP_ID) کاپی کریں، واٹس ایپ پر بھیجیں یا "Shop QR" پرنٹ کر کے کاؤنٹر پر لگائیں۔'
+      },
+      {
+        headingEn: 'Point 2 — Instant Price Changes & HD Product Photos (Zero Super Admin Deploy)',
+        headingUr: 'پوائنٹ 2 — فوری قیمت تبدیل کریں اور ایچ ڈی تصاویر ایڈ یا ڈیلیٹ کریں (بغیر ڈپلائے)',
+        detailEn: 'In Tab 1 (Catalog & Instant Pricing), edit any item’s retail price and tap Save, or click Photo / Delete Photo to upload crisp HD WebP/JPEG images or remove old images. Every change updates your live public storefront immediately without needing Super Admin deployment. Purchase costs, margins, and supplier details are automatically stripped.',
+        detailUr: 'ٹیب 1 (Catalog & Instant Pricing) میں کسی بھی آئٹم کی قیمت بدل کر Save دبائیں، یا فوری ایچ ڈی تصویر اپلوڈ / ڈیلیٹ کریں۔ ہر تبدیلی بغیر سپر ایڈمن کے ڈپلائے کے اسی لمحے لائیو اسٹور پر اپڈیٹ ہو جاتی ہے، جبکہ خریداری قیمت، منافع اور سپلائر کی تفصیل خودکار چھپ جاتی ہے۔'
+      },
+      {
+        headingEn: 'Point 3 — Configure 3 Storefront Views, Shop Default View & Store Rules',
+        headingUr: 'پوائنٹ 3 — اسٹور کے 3 ویوز، ڈیفالٹ ویو اور ڈلیوری رولز سیٹ کریں',
+        detailEn: 'In Tab 4 (Storefront Design & Settings), pick your shop’s Default View from 3 layouts: (1) Grid Cards, (2) Compact List, or (3) Large HD Showcase—and choose whether customers can switch views themselves. Also configure Announcement Banner, Minimum Order Amount, Delivery Fee, Free Delivery threshold, Self-Signup, Wishlist, and Profile Editing toggles.',
+        detailUr: 'ٹیب 4 (Storefront Design & Settings) میں 3 ویوز (Grid Cards، Compact List، Large HD Showcase) میں سے اپنی دکان کا ڈیفالٹ ویو منتخب کریں اور طے کریں کہ گاہک خود ویو بدل سکے یا نہیں۔ ساتھ ہی اعلان پٹی، کم از کم آرڈر رقم، ڈلیوری فیس، فری ڈلیوری حد، سیلف سائن اپ اور وش لسٹ کے سوئچ سیٹ کریں۔'
+      },
+      {
+        headingEn: 'Point 4 — Manage Existing, Admin-Added & Self-Signup Customers (Block / Unblock)',
+        headingUr: 'پوائنٹ 4 — پرانے، نئے اور سیلف سائن اپ گاہکوں کا کنٹرول (بلاک / ان بلاک)',
+        detailEn: 'In Tab 2 (Customer Access), click "Enable Login" on any existing Khata customer or "+ Add New Customer" to create a Mobile Number or Email + Password login (created safely in a secondary session so Admin never logs out) and share credentials on WhatsApp. Customers who self-register via your shop link activate immediately and auto-link to any matching existing phone/email Khata. Use Block / Unblock anytime to control ordering access.',
+        detailUr: 'ٹیب 2 (Customer Access) میں کسی بھی پرانے گاہک کا لاگ اِن ایک کلک پر فعال کریں یا نیا گاہک بنا کر واٹس ایپ پر لاگ اِن تفصیل بھیجیں (ایڈمن خود لاگ آؤٹ نہیں ہوتا)۔ دکان کے لنک سے سیلف سائن اپ کرنے والے گاہک فوراً ایکٹو ہو جاتے ہیں اور اگر فون یا ای میل پہلے سے موجود ہو تو ڈبل کھاتہ بننے کے بجائے پرانے کھاتے سے جڑ جاتے ہیں۔ کسی بھی وقت Block/Unblock کر سکتے ہیں۔'
+      },
+      {
+        headingEn: 'Point 5 — Customer Storefront: Dual Login, Quick View, Wishlist, Cart & Profile',
+        headingUr: 'پوائنٹ 5 — کسٹمر پورٹل: موبائل/ای میل لاگ اِن، کوئیک ویو، وش لسٹ، کارٹ اور پروفائل',
+        detailEn: 'Customers open your shop link on mobile or desktop, log in with Mobile Number + Password OR Email + Password (or create an account in seconds), switch between the 3 views, open HD Quick View, save favorites to Wishlist (with 1-tap Add All to Cart), submit orders from the Cart Drawer with delivery notes, and edit their own Profile, delivery address, preferred view, and Light/Dark theme.',
+        detailUr: 'گاہک آپ کے لنک سے موبائل نمبر یا ای میل + پاس ورڈ کے ذریعے لاگ اِن یا نیا اکاؤنٹ بنا سکتا ہے، 3 ویوز میں آئٹمز اور ایچ ڈی تصاویر دیکھ سکتا ہے، پسندیدہ آئٹمز Wishlist میں محفوظ کر سکتا ہے، کارٹ سے ڈلیوری نوٹ کے ساتھ آرڈر بھیج سکتا ہے اور اپنی Profile و لائٹ/ڈارک تھیم خود سیٹ کر سکتا ہے۔'
+      },
+      {
+        headingEn: 'Point 6 — Admin Incoming Orders Inbox, Order Inspector & 1-Click Approve to Bill',
+        headingUr: 'پوائنٹ 6 — انکمنگ آرڈرز ان باکس، انسپیکٹر اور 1-کلک اپروو سے بل و کھاتہ',
+        detailEn: 'In Tab 3 (Incoming Orders), search by order #, phone, customer name, item, or bill #, and filter by Pending / Approved / Delivered / Cancelled. Click "Inspect" to view the customer’s live Khata balance and full itemized list, enter optional Cash Received Now (with live New Balance preview) and a Shop Note, then click "Approve & Make Bill". In 1 click the system creates an official invoice, updates customer Khata, deducts stock, and offers 1-tap WhatsApp Bill Confirmation. You can also Mark Delivered or Cancel Order with a reason.',
+        detailUr: 'ٹیب 3 (Incoming Orders) میں آرڈر نمبر، فون، نام یا آئٹم سے سرچ کریں اور Pending/Approved/Delivered/Cancelled فلٹر لگائیں۔ کسی آرڈر پر "Inspect" دبا کر گاہک کا موجودہ کھاتہ اور آئٹمز دیکھیں، اگر کوئی کیش وصول ہوا ہو یا دکان کا نوٹ لکھنا ہو تو درج کریں اور "Approve & Make Bill" دبائیں—فوراً سرکاری بل بنے گا، کھاتہ اور اسٹاک اپڈیٹ ہو گا اور واٹس ایپ پر بل رسید بھیجی جا سکے گی۔'
+      },
+      {
+        headingEn: 'Point 7 — Customer "My Purchase & Khata" Ledger, Item History, Print & WhatsApp',
+        headingUr: 'پوائنٹ 7 — گاہک کا کھاتہ لیجر، آئٹم ہسٹری، 1-ٹیپ ری آرڈر اور پرنٹ/واٹس ایپ اسٹیٹمنٹ',
+        detailEn: 'Inside the Customer Portal "Khata" tab (zero sales targets anywhere), customers filter by All Time, This Month, or Last 90 Days to see Total Purchased, Total Paid, Pending Udhaar / Advance, and Total Bills. They can open any Bill Detail modal (with 1-Tap Reorder from Bill or Print Bill), search their lifetime Item-Wise Purchase History (with Quick Buy), print a clean PDF Khata Statement, or share their statement on WhatsApp.',
+        detailUr: 'کسٹمر پورٹل کے "Khata" ٹیب میں (جہاں کوئی سیلز ٹارگٹ نہیں ہوتا) گاہک All Time، This Month یا Last 90 Days کے حساب سے کل خریداری، کل ادائیگی اور بقایا کھاتہ دیکھ سکتا ہے، کسی بھی بل کی تفصیل کھول کر 1-ٹیپ ری آرڈر یا پرنٹ کر سکتا ہے، آئٹم کے حساب سے خریداری ہسٹری سرچ کر سکتا ہے اور مکمل کھاتہ اسٹیٹمنٹ پرنٹ/پی ڈی ایف یا واٹس ایپ پر شیئر کر سکتا ہے۔'
+      },
+      {
+        headingEn: 'Point 8 — Offline PWA Caching, In-App Install App & SaaS Package Controls',
+        headingUr: 'پوائنٹ 8 — آف لائن PWA کیشنگ، ایپ انسٹال بٹن اور سپر ایڈمن پیکیج کنٹرول',
+        detailEn: 'All Customer Portal screens are precached in the Service Worker for fast loading. Customers see an "Install App" button on Android/Desktop (and guided "Add to Home Screen" steps on iOS Safari) plus a live Offline Mode indicator if internet drops. Super Admin can enable or lock the Customer Online Portal module per SaaS package or per individual shop anytime.',
+        detailUr: 'کسٹمر پورٹل کی تمام فائلیں آف لائن PWA میں کیش ہوتی ہیں۔ گاہک کو اینڈرائیڈ/ڈیسک ٹاپ پر "Install App" بٹن (اور آئی فون پر Add to Home گائیڈ) اور انٹرنیٹ بند ہونے پر Offline Mode پٹی نظر آتی ہے۔ سپر ایڈمن کسی بھی پیکیج یا مخصوص دکان کے لیے اس ماڈیول کو ایک کلک پر آن یا لاک کر سکتا ہے۔'
+      }
+    ],
+    tipsEn: 'Every time you adjust a price or photo inside Customer Online Portal, it syncs live automatically—no manual deploy needed. Share your Shop QR poster at the billing counter so walk-in buyers install your store on their phone in 10 seconds.',
+    tipsUr: 'کسٹمر پورٹل میں قیمت یا تصویر بدلنے پر اسٹور خودکار لائیو اپڈیٹ ہو جاتا ہے۔ اپنی دکان کا QR پوسٹر کاؤنٹر پر لگائیں تاکہ ہر آنے والا گاہک 10 سیکنڈ میں آپ کا آن لائن اسٹور اپنے موبائل پر محفوظ کر لے۔',
+    faqs: [
+      {
+        qEn: 'Does changing an item price or adding/deleting a photo require Super Admin deployment?',
+        qUr: 'کیا آئٹم کی قیمت بدلنے یا تصویر ایڈ/ڈیلیٹ کرنے کے لیے سپر ایڈمن کے ڈپلائے کی ضرورت ہوتی ہے؟',
+        aEn: 'No. Every Shop Admin manages their own retail prices, featured flags, and HD photos independently—changes go live immediately on their shop link.',
+        aUr: 'نہیں! ہر شاپ ایڈمن اپنی قیمتیں اور ایچ ڈی تصاویر خود فوری طور پر ایڈ، ایڈٹ یا ڈیلیٹ کر سکتا ہے اور تبدیلی اسی لمحے دکان کے لنک پر لائیو ہو جاتی ہے۔'
+      },
+      {
+        qEn: 'Can customers log in using only a Mobile Number without an email address?',
+        qUr: 'کیا گاہک بغیر ای میل صرف موبائل نمبر سے لاگ اِن کر سکتا ہے؟',
+        aEn: 'Yes. The portal supports both Mobile Number + Password and Email + Password seamlessly.',
+        aUr: 'جی ہاں! کسٹمر پورٹل میں موبائل نمبر + پاس ورڈ اور ای میل + پاس ورڈ دونوں سے لاگ اِن کی مکمل سہولت موجود ہے۔'
+      },
+      {
+        qEn: 'What if an existing Khata customer signs up themselves using the shop link—will it create a duplicate Khata?',
+        qUr: 'اگر کوئی پرانا کھاتہ گاہک خود لنک سے نیا اکاؤنٹ بنا لے تو کیا اس کا ڈبل کھاتہ بن جائے گا؟',
+        aEn: 'No. Self-signup automatically matches the customer’s mobile number or email against your existing shop customers and links directly to their original Khata balance.',
+        aUr: 'نہیں! سیلف سائن اپ کے وقت سسٹم خودکار موبائل نمبر یا ای میل میچ کرتا ہے اور گاہک کو اسی کے پرانے کھاتے سے جوڑ دیتا ہے تاکہ ڈبل کھاتہ نہ بنے۔'
+      },
+      {
+        qEn: 'Can customers see purchase cost, profit margins, supplier info, sales targets, or other customers?',
+        qUr: 'کیا گاہک خریداری ریٹ، منافع، سپلائر، سیلز ٹارگٹ یا دوسرے گاہکوں کا ڈیٹا دیکھ سکتا ہے؟',
+        aEn: 'Never. Cost rates, margins, suppliers, and sales targets are strictly stripped at the engine level, and Firestore security rules restrict every customer to their own bills and orders only.',
+        aUr: 'ہرگز نہیں! خریداری ریٹ، منافع، سپلائر اور سیلز ٹارگٹ سسٹم لیول پر مکمل بند ہیں اور فائر اسٹور سیکیورٹی رولز کے تحت ہر گاہک صرف اپنے ذاتی بلز اور آرڈرز ہی دیکھ سکتا ہے۔'
+      },
+      {
+        qEn: 'How can I stop a customer from placing further online orders?',
+        qUr: 'اگر کسی گاہک کو آن لائن آرڈر کرنے سے روکنا ہو تو کیا کریں؟',
+        aEn: 'Open Tab 2 (Customer Access) in Customer Online Portal and click "Block" next to that customer. Ordering is blocked immediately while their past Khata history remains intact, and you can click "Unblock" anytime.',
+        aUr: 'کسٹمر پورٹل کے ٹیب 2 (Customer Access) میں اس گاہک کے سامنے "Block" دبائیں—اس کی آن لائن آرڈرنگ فوراً بند ہو جائے گی جبکہ پرانا کھاتہ محفوظ رہے گا، اور آپ جب چاہیں "Unblock" کر سکتے ہیں۔'
+      }
+    ],
+    addedInVersion: '5.8.43'
   }
 ];
 

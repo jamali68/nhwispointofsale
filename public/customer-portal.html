@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Shop &amp; Customer Khata Portal — NH POS</title>
+  <meta name="description" content="Browse retail items, place online orders, manage your wishlist, and view your purchase history and khata balance directly from your shop." />
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NH Store" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <!-- Typography: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Tabular Figures) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="theme-sync.js"></script>
+
+  <style>
+    :root {
+      --sf-bg: #f8fafc;
+      --sf-surface: #ffffff;
+      --sf-muted: #f1f5f9;
+      --sf-border: #e2e8f0;
+      --sf-text: #0f172a;
+      --sf-text-2: #475569;
+      --sf-text-3: #64748b;
+      --sf-accent: #059669;
+      --sf-accent-hover: #047857;
+      --sf-accent-soft: #ecfdf5;
+      --sf-amber: #d97706;
+      --sf-amber-soft: #fffbeb;
+      --sf-danger: #dc2626;
+      --sf-danger-soft: #fef2f2;
+      --sf-radius: 12px;
+      --sf-radius-sm: 8px;
+    }
+
+    body.dark-mode,
+    body.dark-theme,
+    html.dark,
+    html.dark-theme,
+    [data-theme="dark"] {
+      --sf-bg: #0f172a;
+      --sf-surface: #1e293b;
+      --sf-muted: #0f172a;
+      --sf-border: #334155;
+      --sf-text: #f8fafc;
+      --sf-text-2: #cbd5e1;
+      --sf-text-3: #94a3b8;
+      --sf-accent: #10b981;
+      --sf-accent-hover: #059669;
+      --sf-accent-soft: rgba(16, 185, 129, 0.14);
+      --sf-amber: #f59e0b;
+      --sf-amber-soft: rgba(245, 158, 11, 0.14);
+      --sf-danger: #ef4444;
+      --sf-danger-soft: rgba(239, 68, 68, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--sf-bg);
+      color: var(--sf-text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .swal2-container { z-index: 999999 !important; }
+
+    .sf-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      margin: 0;
+    }
+
+    .sf-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Optional Slim Shop Announcement Bar (<= 38px) */
+    .sf-announcement {
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .sf-announcement.visible { display: flex; }
+    .sf-announcement button {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 13px;
+    }
+
+    /* Clean 3-Zone Top Navigation Bar */
+    .sf-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--sf-surface);
+      border-bottom: 1px solid var(--sf-border);
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 24px;
+    }
+
+    .sf-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--sf-text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 0;
+      max-width: 260px;
+    }
+
+    .sf-brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--sf-accent);
+      flex-shrink: 0;
+    }
+    .sf-brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+    .sf-brand-name { overflow: hidden; text-overflow: ellipsis; }
+
+    .sf-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .sf-nav-link {
+      background: transparent;
+      border: none;
+      padding: 6px 2px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sf-text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border-bottom: 2px solid transparent;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .sf-nav-link:hover { color: var(--sf-text); }
+    .sf-nav-link.active {
+      color: var(--sf-accent);
+      border-bottom-color: var(--sf-accent);
+    }
+
+    .sf-topbar-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--sf-radius-sm);
+      border: none;
+      background: var(--sf-accent);
+      color: #ffffff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .sf-topbar-cta:hover { background: var(--sf-accent-hover); }
+    .sf-topbar-cta:active { transform: scale(0.98); }
+
+    /* Main Container */
+    .sf-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 20px 96px;
+    }
+
+    /* Blocked / Paused Banner */
+    .sf-alert-banner {
+      display: none;
+      background: var(--sf-danger-soft);
+      border: 1px solid rgba(220, 38, 38, 0.32);
+      color: var(--sf-danger);
+      border-radius: var(--sf-radius-sm);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .sf-alert-banner.visible { display: block; }
+    .sf-alert-banner.warning {
+      background: var(--sf-amber-soft);
+      border-color: rgba(217, 119, 6, 0.32);
+      color: var(--sf-amber);
+    }
+
+    /* Shop Info Hero Strip */
+    .sf-shop-strip {
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .sf-shop-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--sf-text-3);
+      margin-top: 4px;
+    }
+
+    .sf-actions-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Shared Buttons & Controls */
+    .sf-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--sf-radius-sm);
+      border: 1px solid var(--sf-border);
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .sf-btn:hover { background: var(--sf-muted); }
+    .sf-btn:active { transform: scale(0.98); }
+    .sf-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .sf-btn-primary {
+      background: var(--sf-accent);
+      border-color: var(--sf-accent);
+      color: #ffffff;
+    }
+    .sf-btn-primary:hover {
+      background: var(--sf-accent-hover);
+      border-color: var(--sf-accent-hover);
+    }
+
+    .sf-btn-danger {
+      background: var(--sf-danger-soft);
+      border-color: rgba(220, 38, 38, 0.35);
+      color: var(--sf-danger);
+    }
+
+    .sf-btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .sf-input,
+    .sf-select,
+    .sf-textarea {
+      min-height: 42px;
+      padding: 9px 12px;
+      border-radius: var(--sf-radius-sm);
+      border: 1px solid var(--sf-border);
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+    }
+    .sf-input:focus,
+    .sf-select:focus,
+    .sf-textarea:focus {
+      border-color: var(--sf-accent);
+    }
+
+    /* Section Panels */
+    .sf-view-section { display: none; }
+    .sf-view-section.active { display: block; }
+
+    /* Catalog Toolbar */
+    .sf-catalog-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sf-search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 200px;
+    }
+    .sf-search-wrap i {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--sf-text-3);
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .sf-search-wrap input {
+      width: 100%;
+      padding-left: 36px;
+    }
+
+    .sf-toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 3-Mode View Switcher */
+    .sf-view-switcher {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+      gap: 2px;
+    }
+    .sf-view-btn {
+      min-height: 34px;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--sf-text-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .sf-view-btn.active {
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Category Filter Strip */
+    .sf-categories {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+    .sf-cat-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: var(--sf-radius-sm);
+      border: 1px solid var(--sf-border);
+      background: var(--sf-surface);
+      color: var(--sf-text-2);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sf-cat-btn.active {
+      background: var(--sf-text);
+      color: var(--sf-surface);
+      border-color: var(--sf-text);
+    }
+
+    /* ================================================================ */
+    /* PRODUCT LAYOUT 1: CARD GRID (3-col Desktop / 2-col Mobile)       */
+    /* ================================================================ */
+    .sf-products-grid.mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .sf-card {
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .sf-card:hover {
+      transform: translateY(-2px);
+      border-color: #cbd5e1;
+    }
+
+    .sf-card-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--sf-muted);
+      border-bottom: 1px solid var(--sf-border);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sf-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sf-media-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--sf-text-3);
+      font-size: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .sf-wish-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.94);
+      color: #64748b;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: transform 0.14s ease, color 0.14s ease;
+    }
+    .sf-wish-btn.saved { color: #dc2626; }
+    .sf-wish-btn:active { transform: scale(0.92); }
+
+    .sf-card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .sf-item-kicker {
+      font-size: 12px;
+      color: var(--sf-text-3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sf-item-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--sf-text);
+      margin: 0;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .sf-item-desc {
+      font-size: 13px;
+      color: var(--sf-text-2);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .sf-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .sf-price-main {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sf-text);
+    }
+
+    .sf-price-mrp {
+      font-size: 12px;
+      color: var(--sf-text-3);
+      text-decoration: line-through;
+    }
+
+    .sf-price-save {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sf-accent);
+    }
+
+    .sf-qty-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .sf-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+      overflow: hidden;
+      background: var(--sf-muted);
+      width: 100%;
+      justify-content: space-between;
+    }
+    .sf-stepper button {
+      width: 40px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: var(--sf-text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sf-stepper button:hover { background: var(--sf-border); }
+    .sf-stepper span {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    /* ================================================================ */
+    /* PRODUCT LAYOUT 2: COMPACT LIST (Fast Kiryana / Wholesale Rows)   */
+    /* ================================================================ */
+    .sf-products-grid.mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sf-list-row {
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .sf-list-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--sf-text-3);
+    }
+    .sf-list-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .sf-list-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sf-list-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ================================================================ */
+    /* PRODUCT LAYOUT 3: HD SHOWCASE CATALOG (Large 2-col Magazine)     */
+    /* ================================================================ */
+    .sf-products-grid.mode-catalog {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .sf-products-grid.mode-catalog .sf-card-media {
+      aspect-ratio: 16 / 10;
+    }
+    .sf-products-grid.mode-catalog .sf-item-name {
+      font-size: 18px;
+    }
+    .sf-products-grid.mode-catalog .sf-price-main {
+      font-size: 19px;
+    }
+
+    /* Surface Cards for Wishlist, Orders, Khata, Profile */
+    .sf-panel-card {
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .sf-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .sf-kpi-box {
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      padding: 16px;
+    }
+    .sf-kpi-label { font-size: 12px; color: var(--sf-text-3); margin-bottom: 4px; }
+    .sf-kpi-val { font-size: 22px; font-weight: 700; color: var(--sf-text); }
+
+    .sf-order-card {
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+      padding: 16px;
+      margin-bottom: 12px;
+      background: var(--sf-surface);
+    }
+
+    .sf-status-active { color: var(--sf-accent); font-weight: 700; }
+    .sf-status-pending { color: var(--sf-amber); font-weight: 700; }
+    .sf-status-blocked { color: var(--sf-danger); font-weight: 700; }
+
+    /* Profile Form */
+    .sf-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .sf-field { display: flex; flex-direction: column; gap: 5px; }
+    .sf-field.full { grid-column: 1 / -1; }
+    .sf-field label { font-size: 13px; font-weight: 600; color: var(--sf-text-2); }
+
+    /* Slide-Over Cart Drawer */
+    .sf-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      justify-content: flex-end;
+      z-index: 60;
+    }
+    .sf-drawer-backdrop.open { display: flex; }
+
+    .sf-drawer {
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      background: var(--sf-surface);
+      border-left: 1px solid var(--sf-border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sf-drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--sf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sf-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+
+    .sf-drawer-foot {
+      padding: 16px 20px;
+      border-top: 1px solid var(--sf-border);
+      background: var(--sf-surface);
+    }
+
+    .sf-cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--sf-border);
+    }
+    .sf-cart-item:last-child { border-bottom: none; }
+
+    .sf-summary-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--sf-text-2);
+      margin-bottom: 6px;
+    }
+    .sf-summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sf-text);
+      padding-top: 8px;
+      border-top: 1px solid var(--sf-border);
+      margin-bottom: 12px;
+    }
+
+    /* Modals (Dual Auth & Product Quick View) */
+    .sf-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
+    }
+    .sf-modal-backdrop.open { display: flex; }
+
+    .sf-modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      padding: 22px;
+    }
+
+    .sf-auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--sf-muted);
+      border-radius: var(--sf-radius-sm);
+      margin-bottom: 16px;
+    }
+    .sf-auth-tab {
+      min-height: 38px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--sf-text-2);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sf-auth-tab.active {
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Mobile Bottom Navigation (Compact <= 58px) */
+    .sf-mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: var(--sf-surface);
+      border-top: 1px solid var(--sf-border);
+      z-index: 45;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .sf-mobile-nav button {
+      border: none;
+      background: transparent;
+      color: var(--sf-text-3);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .sf-mobile-nav button.active { color: var(--sf-accent); }
+    .sf-mobile-nav button i { font-size: 16px; }
+
+    .sf-empty {
+      text-align: center;
+      padding: 42px 20px;
+      color: var(--sf-text-3);
+    }
+
+    .sf-toast {
+      position: fixed;
+      bottom: 72px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 99999;
+    }
+    .sf-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Phase 4: Customer Khata Ledger, Sub-Tabs, Tables & Print Statement */
+    .sf-ledger-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .sf-segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+    }
+
+    .sf-seg-btn {
+      min-height: 34px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--sf-text-2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sf-seg-btn.active {
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .sf-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+    }
+
+    .sf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .sf-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--sf-muted);
+      color: var(--sf-text-3);
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--sf-border);
+      white-space: nowrap;
+    }
+
+    .sf-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--sf-border);
+      vertical-align: middle;
+    }
+
+    .sf-table tr:last-child td { border-bottom: none; }
+    .sf-table tr:hover td { background: var(--sf-muted); }
+
+    .sf-num {
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sf-admin-note {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--sf-radius-sm);
+      background: var(--sf-muted);
+      border-left: 3px solid var(--sf-accent);
+      font-size: 12.5px;
+      color: var(--sf-text-2);
+    }
+    .sf-admin-note.cancelled {
+      background: var(--sf-danger-soft);
+      border-left-color: var(--sf-danger);
+      color: var(--sf-danger);
+    }
+
+    .sf-print-only { display: none; }
+
+    @media (max-width: 900px) {
+      .sf-products-grid.mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .sf-products-grid.mode-catalog { grid-template-columns: 1fr; }
+      .sf-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .sf-offline-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--sf-amber-soft);
+      color: var(--sf-amber);
+      border-bottom: 1px solid rgba(217, 119, 6, 0.25);
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .sf-offline-banner.visible { display: flex; }
+
+    @media (max-width: 720px) {
+      .sf-topbar { padding: 0 14px; height: 54px; gap: 12px; }
+      .sf-nav-links { display: none; }
+      .sf-mobile-nav { display: grid; }
+      .sf-container { padding: 14px 12px 80px; }
+      .sf-form-grid { grid-template-columns: 1fr; }
+      .sf-list-row { flex-wrap: wrap; }
+      .sf-list-actions { width: 100%; justify-content: space-between; }
+      .sf-btn, .sf-topbar-cta, .sf-seg-btn { min-height: 44px; }
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .sf-announcement,
+      .sf-topbar,
+      .sf-shop-strip,
+      .sf-mobile-nav,
+      .sf-alert-banner,
+      .sf-drawer-backdrop,
+      .sf-toast,
+      .sf-no-print {
+        display: none !important;
+      }
+      .sf-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .sf-panel-card,
+      .sf-kpi-box,
+      .sf-table-wrap {
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      .sf-print-only { display: block !important; }
+      .sf-modal-backdrop.open {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .sf-modal {
+        max-width: 100% !important;
+        max-height: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Optional Slim Shop Announcement Banner -->
+  <div class="sf-announcement" id="sfAnnouncementBar">
+    <span id="sfAnnouncementText"></span>
+    <button type="button" id="btnDismissAnnouncement" aria-label="Dismiss announcement">&times;</button>
+  </div>
+
+  <!-- 3-Zone Top Bar Contract -->
+  <header class="sf-topbar">
+    <a href="#shop" class="sf-brand" id="sfBrandLink">
+      <span class="sf-brand-mark" id="sfBrandMark">NH</span>
+      <span class="sf-brand-name" id="sfBrandName">Loading Shop...</span>
+    </a>
+
+    <nav class="sf-nav-links" aria-label="Storefront Navigation">
+      <button type="button" class="sf-nav-link active" data-nav="shop">Shop</button>
+      <button type="button" class="sf-nav-link" data-nav="wishlist" id="navBtnWishlist">Wishlist</button>
+      <button type="button" class="sf-nav-link" data-nav="orders">Orders</button>
+      <button type="button" class="sf-nav-link" data-nav="khata">Khata</button>
+      <button type="button" class="sf-nav-link" data-nav="profile">Profile</button>
+    </nav>
+
+    <button type="button" class="sf-topbar-cta" id="btnOpenCart">
+      <i class="fas fa-shopping-bag"></i>
+      <span>Cart</span>
+      <span class="sf-mono" id="topbarCartCount">0</span>
+    </button>
+  </header>
+
+  <!-- Phase 5: Non-Intrusive Offline Connectivity Indicator -->
+  <div class="sf-offline-banner sf-no-print" id="sfOfflineBanner" role="status" aria-live="polite">
+    <i class="fas fa-wifi"></i>
+    <span>Offline Mode — Showing cached store data. Reconnect to submit new orders.</span>
+  </div>
+
+  <main class="sf-container">
+    <!-- Status Warnings (Blocked Account / Paused Ordering / Missing Shop Link) -->
+    <div class="sf-alert-banner" id="sfAlertBanner" role="alert"></div>
+
+    <!-- Shop Identity & Quick Account Bar -->
+    <section class="sf-shop-strip" id="sfShopStrip">
+      <div>
+        <h1 class="sf-display" style="font-size: 22px; font-weight: 800;" id="sfHeroShopName">Welcome to Online Store</h1>
+        <div class="sf-shop-meta" id="sfShopMetaRow">
+          <span id="sfShopCityText">Retail Storefront</span>
+        </div>
+      </div>
+      <div class="sf-actions-inline">
+        <button type="button" class="sf-btn sf-btn-sm" id="btnInstallPortalPwa" style="display: none;">
+          <i class="fas fa-download"></i> Install App
+        </button>
+        <button type="button" class="sf-btn sf-btn-sm" id="btnContactShopWa" style="display: none;">
+          <i class="fab fa-whatsapp"></i> WhatsApp Shop
+        </button>
+        <button type="button" class="sf-btn sf-btn-sm sf-btn-primary" id="btnOpenAuthModal">
+          <i class="fas fa-user"></i> Login / Sign Up
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: SHOP CATALOG (3 SWITCHABLE VIEWS)                        -->
+    <!-- ================================================================ -->
+    <section class="sf-view-section active" id="view-shop">
+      <div class="sf-catalog-toolbar">
+        <div class="sf-search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="search" class="sf-input" id="sfSearchInput" placeholder="Search items, brands, or categories..." />
+        </div>
+
+        <div class="sf-toolbar-controls">
+          <select class="sf-select" id="sfSortSelect" aria-label="Sort items">
+            <option value="featured">Sort: Featured</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="name_asc">Name: A to Z</option>
+          </select>
+
+          <div class="sf-view-switcher" id="sfViewSwitcher" role="group" aria-label="Change product view mode">
+            <button type="button" class="sf-view-btn active" data-view-mode="grid" title="Card Grid View">
+              <i class="fas fa-th-large"></i><span>Grid</span>
+            </button>
+            <button type="button" class="sf-view-btn" data-view-mode="list" title="Compact List View">
+              <i class="fas fa-list"></i><span>List</span>
+            </button>
+            <button type="button" class="sf-view-btn" data-view-mode="catalog" title="HD Showcase View">
+              <i class="fas fa-images"></i><span>Showcase</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-categories" id="sfCategoryBar"></div>
+
+      <div class="sf-products-grid mode-grid" id="sfProductsContainer">
+        <div class="sf-empty" style="grid-column: 1 / -1;">Loading shop items...</div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: CUSTOMER WISHLIST / FAVORITES                            -->
+    <!-- ================================================================ -->
+    <section class="sf-view-section" id="view-wishlist">
+      <div class="sf-panel-card">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+          <div>
+            <h2 class="sf-display" style="font-size: 19px; font-weight: 800;">My Wishlist (پسندیدہ اشیاء)</h2>
+            <div style="font-size: 13px; color: var(--sf-text-3);">Save your regular items for quick 1-tap reordering anytime.</div>
+          </div>
+          <button type="button" class="sf-btn sf-btn-sm sf-btn-primary" id="btnAddAllWishlistToCart" style="display: none;">
+            <i class="fas fa-cart-plus"></i> Add All to Cart
+          </button>
+        </div>
+        <div class="sf-products-grid mode-grid" id="sfWishlistContainer">
+          <div class="sf-empty" style="grid-column: 1 / -1;">Your wishlist is empty. Tap the heart icon on any item to save it here.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: MY ONLINE ORDERS (LIVE STATUS + 1-TAP REORDER)           -->
+    <!-- ================================================================ -->
+    <section class="sf-view-section" id="view-orders">
+      <div class="sf-panel-card">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+          <div>
+            <h2 class="sf-display" style="font-size: 19px; font-weight: 800;">My Online Orders (میرے آن لائن آرڈرز)</h2>
+            <div style="font-size: 13px; color: var(--sf-text-3);">Track live approval, billing, and delivery status from this shop.</div>
+          </div>
+          <button type="button" class="sf-btn sf-btn-sm" id="btnRefreshMyOrders">
+            <i class="fas fa-rotate"></i> Refresh
+          </button>
+        </div>
+        <div id="sfOrdersContainer">
+          <div class="sf-empty">Sign in to view and track your online orders.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: MY PURCHASE & KHATA SUMMARY (ZERO SALES TARGETS)         -->
+    <!-- ================================================================ -->
+    <section class="sf-view-section" id="view-khata">
+      <div id="sfKhataContainer">
+        <div class="sf-panel-card sf-empty">Sign in to view your Purchase Summary, Pending Khata, Bills, and Item-Wise Purchase History.</div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 5: CUSTOMER SELF-SERVICE PROFILE                            -->
+    <!-- ================================================================ -->
+    <section class="sf-view-section" id="view-profile">
+      <div class="sf-panel-card" id="sfProfileGuestBox">
+        <div class="sf-empty">
+          <div style="font-weight: 700; font-size: 16px; margin-bottom: 6px;">Sign In or Create Your Shop Account</div>
+          <div style="font-size: 13px; margin-bottom: 16px;">Manage your delivery address, preferred store layout, wishlist, orders, and khata balance.</div>
+          <button type="button" class="sf-btn sf-btn-primary" id="btnProfileSignIn">Login / Create Account</button>
+        </div>
+      </div>
+
+      <div class="sf-panel-card" id="sfProfileFormCard" style="display: none;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h2 class="sf-display" style="font-size: 19px; font-weight: 800;">My Profile (میری پروفائل)</h2>
+            <div style="font-size: 13px; color: var(--sf-text-3);" id="sfProfileMetaLine">Shop Customer Account</div>
+          </div>
+          <div class="sf-actions-inline">
+            <button type="button" class="sf-btn sf-btn-sm" id="btnToggleCustomerTheme">
+              <i class="fas fa-moon"></i> Dark / Light
+            </button>
+            <button type="button" class="sf-btn sf-btn-sm sf-btn-danger" id="btnCustomerLogout">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+          </div>
+        </div>
+
+        <form id="sfProfileForm">
+          <div class="sf-form-grid">
+            <div class="sf-field">
+              <label for="profName">Full Name</label>
+              <input type="text" class="sf-input" id="profName" required maxlength="100" />
+            </div>
+            <div class="sf-field">
+              <label for="profPhone">Mobile / WhatsApp</label>
+              <input type="text" class="sf-input sf-mono" id="profPhone" required maxlength="30" />
+            </div>
+            <div class="sf-field">
+              <label for="profEmail">Email Address (Optional)</label>
+              <input type="email" class="sf-input" id="profEmail" maxlength="160" />
+            </div>
+            <div class="sf-field">
+              <label for="profCity">City / Area</label>
+              <input type="text" class="sf-input" id="profCity" maxlength="60" />
+            </div>
+            <div class="sf-field full">
+              <label for="profAddress">Default Delivery Address</label>
+              <input type="text" class="sf-input" id="profAddress" maxlength="260" placeholder="House/Shop #, Street, Sector..." />
+            </div>
+            <div class="sf-field full">
+              <label for="profDeliveryNote">Default Delivery Instructions</label>
+              <input type="text" class="sf-input" id="profDeliveryNote" maxlength="240" placeholder="e.g. Call before arriving, leave at gate..." />
+            </div>
+            <div class="sf-field">
+              <label for="profPreferredView">Preferred Storefront View Mode</label>
+              <select class="sf-select" id="profPreferredView">
+                <option value="grid">Card Grid View</option>
+                <option value="list">Compact List View</option>
+                <option value="catalog">HD Showcase View</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="sf-btn sf-btn-primary" id="btnSaveProfile">
+              <i class="fas fa-check"></i> Save Profile Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Mobile Bottom Navigation -->
+  <nav class="sf-mobile-nav" aria-label="Mobile Navigation">
+    <button type="button" class="active" data-nav="shop"><i class="fas fa-store"></i><span>Shop</span></button>
+    <button type="button" data-nav="wishlist" id="mobBtnWishlist"><i class="fas fa-heart"></i><span>Wishlist</span></button>
+    <button type="button" data-nav="orders"><i class="fas fa-box"></i><span>Orders</span></button>
+    <button type="button" data-nav="khata"><i class="fas fa-receipt"></i><span>Khata</span></button>
+    <button type="button" data-nav="profile"><i class="fas fa-user"></i><span>Profile</span></button>
+  </nav>
+
+  <!-- ================================================================== -->
+  <!-- SLIDE-OVER CART & CHECKOUT DRAWER                                  -->
+  <!-- ================================================================== -->
+  <div class="sf-drawer-backdrop" id="sfCartDrawer" aria-hidden="true">
+    <aside class="sf-drawer" role="dialog" aria-label="Shopping Cart">
+      <div class="sf-drawer-head">
+        <h2 class="sf-display" style="font-size: 17px; font-weight: 800;">Your Order Basket (<span class="sf-mono" id="drawerCartCount">0</span>)</h2>
+        <button type="button" class="sf-btn sf-btn-sm" id="btnCloseCart">Close</button>
+      </div>
+
+      <div class="sf-drawer-body" id="sfCartItemsBody">
+        <div class="sf-empty">Your basket is empty.</div>
+      </div>
+
+      <div class="sf-drawer-foot">
+        <div id="sfDeliveryProgressNote" style="font-size: 12px; color: var(--sf-accent); font-weight: 600; margin-bottom: 8px;"></div>
+        <div class="sf-summary-line"><span>Items Subtotal</span><span class="sf-mono" id="cartSubtotalVal">Rs 0</span></div>
+        <div class="sf-summary-line"><span>Delivery Fee</span><span class="sf-mono" id="cartDeliveryVal">Free</span></div>
+        <div class="sf-summary-total"><span>Order Total</span><span class="sf-mono" id="cartGrandTotalVal">Rs 0</span></div>
+
+        <div class="sf-field" style="margin-bottom: 10px;">
+          <label for="checkoutAddress">Delivery Address</label>
+          <input type="text" class="sf-input" id="checkoutAddress" maxlength="260" placeholder="Enter your address for delivery..." />
+        </div>
+        <div class="sf-field" style="margin-bottom: 12px;">
+          <label for="checkoutNote">Order Note (Optional)</label>
+          <input type="text" class="sf-input" id="checkoutNote" maxlength="300" placeholder="Timing, brand preference, or gate note..." />
+        </div>
+
+        <button type="button" class="sf-btn sf-btn-primary" style="width: 100%;" id="btnPlaceOnlineOrder">
+          <i class="fas fa-paper-plane"></i> Place Online Order
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 1: DUAL AUTH (MOBILE/EMAIL LOGIN + SHOP SELF-SIGNUP)         -->
+  <!-- ================================================================== -->
+  <div class="sf-modal-backdrop" id="sfAuthModal" aria-hidden="true">
+    <div class="sf-modal" role="dialog" aria-labelledby="sfAuthTitle">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <h2 class="sf-display" id="sfAuthTitle" style="font-size: 18px; font-weight: 800;">Customer Account</h2>
+        <button type="button" class="sf-btn sf-btn-sm" data-close-modal="sfAuthModal">Close</button>
+      </div>
+
+      <div class="sf-auth-tabs">
+        <button type="button" class="sf-auth-tab active" data-auth-tab="login">Existing Login</button>
+        <button type="button" class="sf-auth-tab" data-auth-tab="signup" id="btnTabSignup">New Customer Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="sfLoginForm">
+        <div class="sf-field" style="margin-bottom: 12px;">
+          <label for="loginIdentifier">Mobile Number or Email *</label>
+          <input type="text" class="sf-input" id="loginIdentifier" required placeholder="0300-1234567 or email@domain.com" />
+        </div>
+        <div class="sf-field" style="margin-bottom: 16px;">
+          <label for="loginPassword">Password *</label>
+          <input type="password" class="sf-input" id="loginPassword" required minlength="6" placeholder="Enter your password" />
+        </div>
+        <button type="submit" class="sf-btn sf-btn-primary" style="width: 100%;" id="btnSubmitLogin">Sign In to Shop</button>
+      </form>
+
+      <!-- INSTANT SELF-SIGNUP FORM (SCOPED TO THIS SPECIFIC SHOP) -->
+      <form id="sfSignupForm" style="display: none;">
+        <div style="font-size: 12px; color: var(--sf-text-3); margin-bottom: 12px;">
+          Create your account specifically for <strong id="signupShopLabel">this shop</strong>. Your account activates immediately so you can place online orders right away.
+        </div>
+        <div class="sf-form-grid">
+          <div class="sf-field full">
+            <label for="signupName">Full Name *</label>
+            <input type="text" class="sf-input" id="signupName" required maxlength="100" placeholder="Your full name" />
+          </div>
+          <div class="sf-field">
+            <label for="signupPhone">Mobile / WhatsApp *</label>
+            <input type="text" class="sf-input sf-mono" id="signupPhone" required maxlength="30" placeholder="0300-1234567" />
+          </div>
+          <div class="sf-field">
+            <label for="signupEmail">Email (Optional)</label>
+            <input type="email" class="sf-input" id="signupEmail" maxlength="160" placeholder="optional@email.com" />
+          </div>
+          <div class="sf-field full">
+            <label for="signupAddress">Delivery Address *</label>
+            <input type="text" class="sf-input" id="signupAddress" required maxlength="260" placeholder="House / Shop #, Street, Area" />
+          </div>
+          <div class="sf-field">
+            <label for="signupLoginMethod">Login Using</label>
+            <select class="sf-select" id="signupLoginMethod">
+              <option value="phone">Mobile Number (Recommended)</option>
+              <option value="email">Email Address</option>
+            </select>
+          </div>
+          <div class="sf-field">
+            <label for="signupPassword">Create Password *</label>
+            <input type="password" class="sf-input" id="signupPassword" required minlength="6" placeholder="Min 6 characters" />
+          </div>
+        </div>
+        <button type="submit" class="sf-btn sf-btn-primary" style="width: 100%; margin-top: 16px;" id="btnSubmitSignup">
+          Create Account &amp; Start Ordering
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 2: PRODUCT QUICK VIEW & HD PHOTO ZOOM                        -->
+  <!-- ================================================================== -->
+  <div class="sf-modal-backdrop" id="sfProductModal" aria-hidden="true">
+    <div class="sf-modal" style="max-width: 540px;" role="dialog" aria-labelledby="qvTitle">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h3 class="sf-display" id="qvTitle" style="font-size: 18px; font-weight: 800;">Product Details</h3>
+        <button type="button" class="sf-btn sf-btn-sm" data-close-modal="sfProductModal">Close</button>
+      </div>
+      <div id="qvBody"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 3: BILL / INVOICE LINE-ITEM VIEWER & 1-TAP REORDER           -->
+  <!-- ================================================================== -->
+  <div class="sf-modal-backdrop" id="sfBillModal" aria-hidden="true">
+    <div class="sf-modal" style="max-width: 620px;" role="dialog" aria-labelledby="sfBillModalTitle">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--sf-border);">
+        <div>
+          <h3 class="sf-display" id="sfBillModalTitle" style="font-size: 18px; font-weight: 800;">Bill Details</h3>
+          <div id="sfBillModalMeta" style="font-size: 12px; color: var(--sf-text-3);"></div>
+        </div>
+        <button type="button" class="sf-btn sf-btn-sm sf-no-print" data-close-modal="sfBillModal">Close</button>
+      </div>
+      <div id="sfBillModalBody"></div>
+    </div>
+  </div>
+
+  <div class="sf-toast" id="sfToast" role="status" aria-live="polite"></div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <!-- Central Config & Dedicated Isolated Customer Portal Scripts -->
+  <script src="firebase-config.js"></script>
+  <script src="customer-portal-engine.js"></script>
+  <script src="customer-portal.js"></script>
+</body>
+</html>

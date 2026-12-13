@@ -64,6 +64,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
     function getModuleIdFromUrl(url) {
         if (!url) return null;
         if (url.includes('fbr-invoicing.html')) return 'fbr_invoicing';
+        if (url.includes('customer-portal-admin.html')) return 'customer_portal';
         if (url.includes('profit.html')) return 'profit';
         if (url.includes('multi-agency.html')) return 'multi_agency';
         if (url.includes('delivery-returns.html')) {
@@ -162,6 +163,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
                 { icon: 'fa-triangle-exclamation', text: 'Damage, Expire & Claims <span class="ur-sub">(کلیم و زائد المیعاد)</span>', url: 'delivery-returns.html?tab=claims', roles: ['super-admin', 'owner', 'supplier', 'booker'] },
                 { icon: 'fa-user-friends', text: 'Customers <span class="ur-sub">(گاہک و کھاتہ)</span>', url: 'customers.html', roles: ['super-admin', 'owner', 'booker'] },
                 { icon: 'fa-user-plus', text: '+ Add New Customer <span class="ur-sub">(نیا گاہک بنائیں)</span>', url: 'customers.html?action=new', roles: ['super-admin', 'owner', 'booker'] },
+                { icon: 'fa-store', text: 'Customer Online Portal <span class="ur-sub">(کسٹمر آن لائن پورٹل)</span>', url: 'customer-portal-admin.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-boxes-stacked', text: 'Stock Manager <span class="ur-sub">(اسٹاک و گودام)</span>', url: 'stock.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-file-shield', text: 'FBR / PRA Tax Invoicing <span class="ur-sub">(ایف بی آر ڈیجیٹل ٹیکس بلنگ)</span>', url: 'fbr-invoicing.html', roles: ['super-admin', 'owner'] },
                 { icon: 'fa-wallet', text: 'Daily Expenses <span class="ur-sub">(روزانہ اخراجات)</span>', url: 'expenses.html', roles: ['super-admin', 'owner'] },
@@ -1253,6 +1255,11 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
         const currentUserEmail = (myProfile && myProfile.email) || (window.firebase && firebase.auth().currentUser && firebase.auth().currentUser.email) || '';
         const isSuperAdmin = myProfile.role === 'super-admin' || currentUserEmail === 'aliimtiaz1126@gmail.com';
         const role = isSuperAdmin ? 'super-admin' : (myProfile.role || 'owner');
+        if (role === 'customer' && !window.location.pathname.includes('customer-portal.html')) {
+            const targetShop = myProfile.agencyId ? ('?shop=' + encodeURIComponent(myProfile.agencyId)) : '';
+            window.location.href = 'customer-portal.html' + targetShop;
+            return;
+        }
         const currentPath = window.location.pathname.split('/').pop() || 'dashboard.html';
         const currentFullHref = window.location.pathname + window.location.search + window.location.hash;
 
@@ -1754,6 +1761,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
             'bills.html': { title: role === 'booker' ? 'Book Order <span class="ur-sub">(آرڈر بکنگ)</span>' : 'Create New Bill <span class="ur-sub">(نیا بل)</span>', icon: '🧾', color: '#0284c7' },
             'booker-orders.html': { title: role === 'booker' ? 'Booker Orders & Dispatch <span class="ur-sub">(بکر آرڈرز)</span>' : 'Booker Orders & Dispatch Hub <span class="ur-sub">(بکر آرڈرز ہب)</span>', icon: '📋', color: '#0284c7' },
             'customers.html': { title: 'Customers & Khata Ledger <span class="ur-sub">(گاہک و کھاتہ)</span>', icon: '👥', color: '#0284c7' },
+            'customer-portal-admin.html': { title: 'Customer Online Portal <span class="ur-sub">(کسٹمر آن لائن پورٹل)</span>', icon: '🛒', color: '#059669' },
             'stock.html': { title: 'Stock & Inventory Manager <span class="ur-sub">(اسٹاک و گودام)</span>', icon: '📦', color: '#f59e0b' },
             'expenses.html': { title: 'Business Expenses Manager <span class="ur-sub">(کاروباری اخراجات)</span>', icon: '💸', color: '#ef4444' },
             'alerts.html': { title: 'Low Stock Alerts & Reorder <span class="ur-sub">(کم اسٹاک الرٹس)</span>', icon: '🔔', color: '#ef4444' },

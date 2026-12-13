@@ -182,6 +182,16 @@
             minTier: 'starter_single',
             description: 'Official PRAL / FBR (18% GST), PRA (16%), and SRB (13%) Digital Invoicing with IRN, QR Code, Credit Notes, Bulk CSV & Annex-C Portal.'
         },
+        'customer_portal': {
+            id: 'customer_portal',
+            nameEn: 'Customer Online Store & Khata Portal',
+            nameUr: 'کسٹمر آن لائن اسٹور اور کھاتہ پورٹل',
+            icon: 'fa-store',
+            url: 'customer-portal-admin.html',
+            isCore: false,
+            minTier: 'starter_single',
+            description: 'Shop-specific online catalog link, dual Mobile/Email customer login, instant HD product photos, online orders inbox, 1-click billing, and live customer Khata statement.'
+        },
         'settings': {
             id: 'settings',
             nameEn: 'Agency Settings & POS',
@@ -212,7 +222,7 @@
                 booker_orders: false, delivery_returns: false, claims: false,
                 expenses: false, alerts: false, reports: false, profit: false,
                 owner: false, backup: false, session_security: false, multi_agency: false,
-                gps_tracking: false, fbr_invoicing: false
+                gps_tracking: false, fbr_invoicing: false, customer_portal: false
             },
             features: [
                 '1 Branch / Store',
@@ -234,7 +244,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false, fbr_invoicing: true
+                gps_tracking: false, fbr_invoicing: true, customer_portal: true
             },
             features: [
                 'Unlimited Monthly Invoices',
@@ -260,7 +270,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false, fbr_invoicing: true
+                gps_tracking: false, fbr_invoicing: true, customer_portal: true
             },
             features: [
                 'All Single Agency Pro Features',
@@ -284,7 +294,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false, fbr_invoicing: true
+                gps_tracking: false, fbr_invoicing: true, customer_portal: true
             },
             features: [
                 'Up to 3 Connected Branches / Depots',
@@ -307,7 +317,7 @@
                 booker_orders: true, delivery_returns: true, claims: true,
                 expenses: true, alerts: true, reports: true, profit: true,
                 owner: true, backup: true, session_security: true, multi_agency: true,
-                gps_tracking: false, fbr_invoicing: true
+                gps_tracking: false, fbr_invoicing: true, customer_portal: true
             },
             features: [
                 'Up to 10 Branches / Megastores',
@@ -957,6 +967,7 @@
             pkgGridHtml = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(215px, 1fr)); gap:10px; margin:16px 0; text-align:left;">`;
             const featureDefs = [
                 { key: 'fbr_invoicing', label: '🇵🇰 FBR / PRA / SRB Digital Tax Invoicing & QR' },
+                { key: 'customer_portal', label: '🛒 Customer Online Store & Khata Portal' },
                 { key: 'booker_orders', label: 'Order Bookers & Dispatch' },
                 { key: 'delivery_returns', label: 'Van Delivery & Returns' },
                 { key: 'claims', label: 'Damage, Expire & Claims' },

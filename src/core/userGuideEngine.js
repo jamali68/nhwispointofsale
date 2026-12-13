@@ -29,6 +29,7 @@ const GUIDE_PAGE_TO_MODULE_MAP = {
   'delivery-returns.html': 'delivery_returns',
   'multi-agency.html': 'multi_agency',
   'fbr-invoicing.html': 'fbr_invoicing',
+  'customer-portal-admin.html': 'customer_portal',
   'owner.html': 'owner',
   'backup.html': 'backup',
   'settings.html': 'settings',

@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NH POS — Customer Online Portal Control Panel</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NH POS" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <!-- Typography: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Tabular Figures) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="dark-theme.css" />
+  <script src="theme-sync.js"></script>
+
+  <style>
+    :root {
+      --cp-bg: #f8fafc;
+      --cp-surface: #ffffff;
+      --cp-surface-muted: #f1f5f9;
+      --cp-border: #e2e8f0;
+      --cp-text: #0f172a;
+      --cp-text-muted: #475569;
+      --cp-text-soft: #64748b;
+      --cp-accent: #059669;
+      --cp-accent-hover: #047857;
+      --cp-accent-soft: #ecfdf5;
+      --cp-amber: #d97706;
+      --cp-amber-soft: #fffbeb;
+      --cp-danger: #dc2626;
+      --cp-danger-soft: #fef2f2;
+      --cp-radius: 12px;
+      --cp-radius-sm: 8px;
+    }
+
+    body.dark-mode,
+    body.dark-theme,
+    html.dark,
+    html.dark-theme,
+    [data-theme="dark"] {
+      --cp-bg: #0f172a;
+      --cp-surface: #1e293b;
+      --cp-surface-muted: #0f172a;
+      --cp-border: #334155;
+      --cp-text: #f8fafc;
+      --cp-text-muted: #cbd5e1;
+      --cp-text-soft: #94a3b8;
+      --cp-accent: #10b981;
+      --cp-accent-hover: #059669;
+      --cp-accent-soft: rgba(16, 185, 129, 0.14);
+      --cp-amber: #f59e0b;
+      --cp-amber-soft: rgba(245, 158, 11, 0.14);
+      --cp-danger: #ef4444;
+      --cp-danger-soft: rgba(239, 68, 68, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--cp-bg);
+      color: var(--cp-text);
+      line-height: 1.5;
+    }
+
+    .swal2-container { z-index: 999999 !important; }
+
+    .cp-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 18px 80px;
+    }
+
+    .cp-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cp-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      margin: 0;
+    }
+
+    /* Top Control Strip */
+    .cp-header-card {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .cp-shop-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 240px;
+    }
+
+    .cp-shop-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: var(--cp-surface-muted);
+      border: 1px solid var(--cp-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--cp-accent);
+    }
+
+    .cp-shop-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cp-meta-line {
+      font-size: 13px;
+      color: var(--cp-text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+    }
+
+    .cp-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .cp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--cp-radius-sm);
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface);
+      color: var(--cp-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+      text-decoration: none;
+    }
+
+    .cp-btn:hover { background: var(--cp-surface-muted); }
+    .cp-btn:active { transform: scale(0.98); }
+    .cp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .cp-btn-primary {
+      background: var(--cp-accent);
+      border-color: var(--cp-accent);
+      color: #ffffff;
+    }
+    .cp-btn-primary:hover {
+      background: var(--cp-accent-hover);
+      border-color: var(--cp-accent-hover);
+    }
+
+    .cp-btn-danger {
+      color: var(--cp-danger);
+      border-color: rgba(220, 38, 38, 0.35);
+      background: var(--cp-danger-soft);
+    }
+    .cp-btn-danger:hover {
+      background: rgba(220, 38, 38, 0.16);
+    }
+
+    .cp-btn-sm {
+      min-height: 34px;
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    /* KPI Summary Strip */
+    .cp-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .cp-kpi-card {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      padding: 16px 18px;
+    }
+
+    .cp-kpi-label {
+      font-size: 12px;
+      color: var(--cp-text-soft);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .cp-kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cp-text);
+      line-height: 1.15;
+    }
+
+    .cp-kpi-sub {
+      font-size: 12px;
+      color: var(--cp-text-soft);
+      margin-top: 4px;
+    }
+
+    /* Segmented Tabs */
+    .cp-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    .cp-tab-btn {
+      flex: 1 1 auto;
+      min-height: 42px;
+      padding: 9px 16px;
+      border-radius: var(--cp-radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--cp-text-muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cp-tab-btn:hover {
+      background: var(--cp-surface-muted);
+      color: var(--cp-text);
+    }
+
+    .cp-tab-btn.active {
+      background: var(--cp-accent);
+      color: #ffffff;
+    }
+
+    .cp-tab-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      opacity: 0.88;
+    }
+
+    /* Main Panels */
+    .cp-panel {
+      display: none;
+    }
+    .cp-panel.active {
+      display: block;
+    }
+
+    .cp-card {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .cp-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .cp-search-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 320px;
+    }
+
+    .cp-input,
+    .cp-select,
+    .cp-textarea {
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: var(--cp-radius-sm);
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface);
+      color: var(--cp-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .cp-input:focus,
+    .cp-select:focus,
+    .cp-textarea:focus {
+      border-color: var(--cp-accent);
+    }
+
+    .cp-input-search {
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
+
+    /* Filter Segmented Controls */
+    .cp-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .cp-filter-btn {
+      min-height: 34px;
+      padding: 6px 12px;
+      border-radius: var(--cp-radius-sm);
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface);
+      color: var(--cp-text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cp-filter-btn.active {
+      background: var(--cp-text);
+      color: var(--cp-surface);
+      border-color: var(--cp-text);
+    }
+
+    /* Items Instant Management Grid */
+    .cp-items-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .cp-item-card {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease;
+    }
+
+    .cp-item-card.is-hidden-online {
+      opacity: 0.72;
+    }
+
+    .cp-item-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--cp-surface-muted);
+      border-bottom: 1px solid var(--cp-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cp-item-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cp-item-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--cp-text-soft);
+      font-size: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .cp-media-actions {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .cp-media-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cp-media-btn.danger {
+      color: #dc2626;
+    }
+
+    .cp-item-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .cp-item-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cp-text);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .cp-item-meta {
+      font-size: 12px;
+      color: var(--cp-text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cp-price-editor {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .cp-field-mini label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cp-text-soft);
+      margin-bottom: 3px;
+    }
+
+    .cp-field-mini input {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface-muted);
+      color: var(--cp-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cp-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--cp-border);
+    }
+
+    .cp-toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cp-text-muted);
+      cursor: pointer;
+    }
+
+    /* Storefront Settings Grid */
+    .cp-two-col {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+    }
+
+    .cp-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .cp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cp-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .cp-field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cp-text-muted);
+    }
+
+    .cp-field small {
+      font-size: 12px;
+      color: var(--cp-text-soft);
+    }
+
+    /* 3 View Mode Selector */
+    .cp-view-modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .cp-view-option {
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius-sm);
+      padding: 14px 12px;
+      background: var(--cp-surface-muted);
+      cursor: pointer;
+      text-align: left;
+      color: var(--cp-text);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cp-view-option.active {
+      border-color: var(--cp-accent);
+      background: var(--cp-accent-soft);
+    }
+
+    .cp-view-option-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+
+    .cp-view-option-desc {
+      font-size: 12px;
+      color: var(--cp-text-soft);
+      line-height: 1.35;
+    }
+
+    /* Link Box */
+    .cp-link-box {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 8px;
+    }
+
+    .cp-link-box input {
+      flex: 1;
+      min-width: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    /* Data Table (Customers & Orders) */
+    .cp-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius-sm);
+    }
+
+    .cp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .cp-table th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--cp-surface-muted);
+      color: var(--cp-text-soft);
+      font-weight: 600;
+      font-size: 12px;
+      border-bottom: 1px solid var(--cp-border);
+      white-space: nowrap;
+    }
+
+    .cp-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--cp-border);
+      vertical-align: middle;
+    }
+
+    .cp-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cp-table tr:hover td {
+      background: var(--cp-surface-muted);
+    }
+
+    .cp-num {
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cp-status-text {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .cp-status-active { color: var(--cp-accent); }
+    .cp-status-pending { color: var(--cp-amber); }
+    .cp-status-blocked { color: var(--cp-danger); }
+    .cp-status-muted { color: var(--cp-text-soft); }
+
+    /* Switch Row */
+    .cp-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--cp-border);
+    }
+    .cp-switch-row:last-child { border-bottom: none; }
+
+    .cp-switch {
+      width: 44px;
+      height: 24px;
+      appearance: none;
+      background: var(--cp-border);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease;
+    }
+    .cp-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.16s ease;
+    }
+    .cp-switch:checked { background: var(--cp-accent); }
+    .cp-switch:checked::after { transform: translateX(20px); }
+
+    /* Modal Backdrop */
+    .cp-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 99990;
+    }
+    .cp-modal-backdrop.open { display: flex; }
+
+    .cp-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: var(--cp-radius);
+      padding: 22px;
+    }
+
+    .cp-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--cp-border);
+    }
+
+    .cp-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--cp-border);
+    }
+
+    .cp-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--cp-text-soft);
+    }
+
+    .cp-toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 999999;
+    }
+    .cp-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .cp-items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cp-two-col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .cp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cp-items-grid { grid-template-columns: 1fr; }
+      .cp-view-modes { grid-template-columns: 1fr; }
+      .cp-form-grid { grid-template-columns: 1fr; }
+      .cp-shell { padding: 14px 12px 84px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cp-shell">
+    <!-- TOP SHOP CONTROL BAR -->
+    <section class="cp-header-card" aria-label="Shop Portal Overview">
+      <div class="cp-shop-identity">
+        <div class="cp-shop-logo" id="adminShopLogoBox">NH</div>
+        <div>
+          <h1 class="cp-heading" style="font-size: 20px; font-weight: 800;" id="adminShopName">Loading Shop Portal...</h1>
+          <div class="cp-meta-line">
+            <span id="adminPortalStateLabel" class="cp-status-text cp-status-active">Online Ordering Active</span>
+            <span aria-hidden="true">·</span>
+            <span id="adminLastSyncText">Not synced yet</span>
+            <span aria-hidden="true">·</span>
+            <span id="adminDefaultViewText">Default View: Grid</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cp-actions-row">
+        <button type="button" class="cp-btn" id="btnCopyShopLink">
+          <i class="fas fa-link"></i> Copy Shop Link
+        </button>
+        <button type="button" class="cp-btn" id="btnShareShopWhatsApp">
+          <i class="fab fa-whatsapp"></i> WhatsApp Link
+        </button>
+        <button type="button" class="cp-btn" id="btnOpenQrModal">
+          <i class="fas fa-qrcode"></i> Shop QR
+        </button>
+        <a href="customer-portal.html" target="_blank" rel="noopener noreferrer" class="cp-btn" id="btnPreviewStorefront">
+          <i class="fas fa-external-link-alt"></i> Open Store
+        </a>
+        <button type="button" class="cp-btn cp-btn-primary" id="btnForceSyncCatalog">
+          <i class="fas fa-sync-alt"></i> Sync Catalog Live
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI SUMMARY STRIP -->
+    <section class="cp-kpi-grid" aria-label="Portal Metrics">
+      <div class="cp-kpi-card">
+        <div class="cp-kpi-label">Live Online Items (آن لائن آئٹمز)</div>
+        <div class="cp-kpi-value cp-mono" id="kpiLiveItems">0</div>
+        <div class="cp-kpi-sub" id="kpiHiddenItems">0 hidden from store</div>
+      </div>
+      <div class="cp-kpi-card">
+        <div class="cp-kpi-label">Portal Customers (پورٹل گاہک)</div>
+        <div class="cp-kpi-value cp-mono" id="kpiPortalCustomers">0</div>
+        <div class="cp-kpi-sub" id="kpiSelfSignupCount">0 self-registered</div>
+      </div>
+      <div class="cp-kpi-card">
+        <div class="cp-kpi-label">Pending Online Orders (پینڈنگ آرڈرز)</div>
+        <div class="cp-kpi-value cp-mono" id="kpiPendingOrders">0</div>
+        <div class="cp-kpi-sub" id="kpiTotalOrdersSub">0 total online orders</div>
+      </div>
+      <div class="cp-kpi-card">
+        <div class="cp-kpi-label">Total Customer Khata (مجموعی کھاتہ)</div>
+        <div class="cp-kpi-value cp-mono" id="kpiTotalKhata">Rs 0</div>
+        <div class="cp-kpi-sub" id="kpiTotalCustomersSub">Across 0 shop customers</div>
+      </div>
+    </section>
+
+    <!-- DEDICATED MODULE TABS -->
+    <nav class="cp-tabs" role="tablist" aria-label="Customer Portal Admin Sections">
+      <button type="button" class="cp-tab-btn active" data-tab="items" role="tab" aria-selected="true">
+        <i class="fas fa-boxes-stacked"></i>
+        <span>Items, Instant Price &amp; HD Photos</span>
+        <span class="cp-tab-count" id="tabCountItems">0</span>
+      </button>
+      <button type="button" class="cp-tab-btn" data-tab="storefront" role="tab" aria-selected="false">
+        <i class="fas fa-sliders"></i>
+        <span>Shop Link, Views &amp; Advance Settings</span>
+      </button>
+      <button type="button" class="cp-tab-btn" data-tab="customers" role="tab" aria-selected="false">
+        <i class="fas fa-users"></i>
+        <span>Portal Customers Access</span>
+        <span class="cp-tab-count" id="tabCountCustomers">0</span>
+      </button>
+      <button type="button" class="cp-tab-btn" data-tab="orders" role="tab" aria-selected="false">
+        <i class="fas fa-bag-shopping"></i>
+        <span>Incoming Online Orders</span>
+        <span class="cp-tab-count" id="tabCountOrders">0</span>
+      </button>
+    </nav>
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: ITEMS, INSTANT PRICING & HD IMAGES MANAGER                -->
+    <!-- ================================================================ -->
+    <section class="cp-panel active" id="panel-items" role="tabpanel">
+      <div class="cp-card">
+        <div class="cp-toolbar">
+          <div class="cp-search-group">
+            <input type="search" class="cp-input cp-input-search" id="itemSearchInput" placeholder="Search items by name, category or SKU..." />
+            <select class="cp-select" id="itemCategoryFilter">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div class="cp-actions-row">
+            <button type="button" class="cp-btn cp-btn-primary" id="btnAddStoreItem">
+              <i class="fas fa-plus"></i> Add New Item
+            </button>
+          </div>
+        </div>
+
+        <div class="cp-filter-bar" id="itemStatusFilters">
+          <button type="button" class="cp-filter-btn active" data-filter="all">All Items</button>
+          <button type="button" class="cp-filter-btn" data-filter="visible">Visible Online</button>
+          <button type="button" class="cp-filter-btn" data-filter="hidden">Hidden Online</button>
+          <button type="button" class="cp-filter-btn" data-filter="featured">Featured</button>
+          <button type="button" class="cp-filter-btn" data-filter="no_photo">Missing Photo</button>
+          <button type="button" class="cp-filter-btn" data-filter="out_of_stock">Out of Stock</button>
+        </div>
+
+        <div style="font-size: 12px; color: var(--cp-text-soft); margin-bottom: 14px;">
+          Every retail price edit, photo upload, photo delete, or visibility switch updates your live shop storefront immediately — no Super Admin deployment required. Purchase cost and profit fields are never exposed to customers.
+        </div>
+
+        <div class="cp-items-grid" id="adminItemsGrid">
+          <div class="cp-empty" style="grid-column: 1 / -1;">Loading shop items...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: STOREFRONT LINK, 3 VIEW MODES & ADVANCE SETTINGS          -->
+    <!-- ================================================================ -->
+    <section class="cp-panel" id="panel-storefront" role="tabpanel">
+      <div class="cp-two-col">
+        <div class="cp-card">
+          <h2 class="cp-heading" style="font-size: 17px; font-weight: 700; margin-bottom: 12px;">
+            Storefront Views &amp; Ordering Rules
+          </h2>
+
+          <div class="cp-field" style="margin-bottom: 16px;">
+            <label>Default Customer View Mode (دکان کا ڈیفالٹ ویو منتخب کریں)</label>
+            <small>Customers open your store in this layout first. If view switching is enabled below, customers can also switch between all 3 layouts anytime.</small>
+            <div class="cp-view-modes" id="defaultViewSelector">
+              <button type="button" class="cp-view-option active" data-view="grid">
+                <div class="cp-view-option-title"><i class="fas fa-th-large"></i> Card Grid</div>
+                <div class="cp-view-option-desc">Photo-first 2–3 column retail storefront cards.</div>
+              </button>
+              <button type="button" class="cp-view-option" data-view="list">
+                <div class="cp-view-option-title"><i class="fas fa-list"></i> Compact List</div>
+                <div class="cp-view-option-desc">Fast kiryana &amp; wholesale rows with quick +/- quantity controls.</div>
+              </button>
+              <button type="button" class="cp-view-option" data-view="catalog">
+                <div class="cp-view-option-title"><i class="fas fa-images"></i> HD Showcase</div>
+                <div class="cp-view-option-desc">Large high-resolution photo cards with MRP savings &amp; details.</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="cp-form-grid" style="margin-top: 16px;">
+            <div class="cp-field full">
+              <label for="cfgAnnouncement">Shop Announcement Banner (Optional)</label>
+              <input type="text" class="cp-input" id="cfgAnnouncement" maxlength="160" placeholder="e.g. Same-day delivery in Gulberg &amp; Model Town · Free delivery above Rs 2,000" />
+            </div>
+            <div class="cp-field">
+              <label for="cfgMinOrder">Minimum Order Amount (Rs)</label>
+              <input type="number" class="cp-input cp-mono" id="cfgMinOrder" min="0" step="1" value="0" />
+            </div>
+            <div class="cp-field">
+              <label for="cfgDeliveryFee">Standard Delivery Fee (Rs)</label>
+              <input type="number" class="cp-input cp-mono" id="cfgDeliveryFee" min="0" step="1" value="0" />
+            </div>
+            <div class="cp-field">
+              <label for="cfgFreeDeliveryAbove">Free Delivery Above (Rs)</label>
+              <input type="number" class="cp-input cp-mono" id="cfgFreeDeliveryAbove" min="0" step="1" value="0" />
+            </div>
+            <div class="cp-field">
+              <label for="cfgShopPhone">Shop WhatsApp / Contact Phone</label>
+              <input type="text" class="cp-input cp-mono" id="cfgShopPhone" maxlength="30" placeholder="0300-1234567" />
+            </div>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <div class="cp-switch-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Master Online Ordering (آن لائن آرڈرنگ)</div>
+                <div style="font-size: 12px; color: var(--cp-text-soft);">Turn OFF anytime to pause incoming online orders while keeping catalog visible.</div>
+              </div>
+              <input type="checkbox" class="cp-switch" id="cfgOrderingEnabled" checked />
+            </div>
+            <div class="cp-switch-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Allow Customers to Change View Mode</div>
+                <div style="font-size: 12px; color: var(--cp-text-soft);">Let buyers switch between Card Grid, Compact List, and HD Showcase views.</div>
+              </div>
+              <input type="checkbox" class="cp-switch" id="cfgAllowViewSwitch" checked />
+            </div>
+            <div class="cp-switch-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Instant New Customer Self-Signup</div>
+                <div style="font-size: 12px; color: var(--cp-text-soft);">New customers opening your shop link can register and order immediately.</div>
+              </div>
+              <input type="checkbox" class="cp-switch" id="cfgSelfSignupEnabled" checked />
+            </div>
+            <div class="cp-switch-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Customer Wishlist &amp; Favorites</div>
+                <div style="font-size: 12px; color: var(--cp-text-soft);">Allow customers to save favorite items for 1-tap repeat orders.</div>
+              </div>
+              <input type="checkbox" class="cp-switch" id="cfgWishlistEnabled" checked />
+            </div>
+            <div class="cp-switch-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Customer Self-Service Profile</div>
+                <div style="font-size: 12px; color: var(--cp-text-soft);">Let customers update their delivery address, contact note, and preferred view.</div>
+              </div>
+              <input type="checkbox" class="cp-switch" id="cfgProfileEditEnabled" checked />
+            </div>
+          </div>
+
+          <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
+            <button type="button" class="cp-btn cp-btn-primary" id="btnSaveStorefrontSettings">
+              <i class="fas fa-check"></i> Save &amp; Publish Settings Live
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="cp-card">
+            <h2 class="cp-heading" style="font-size: 17px; font-weight: 700; margin-bottom: 8px;">
+              Specific Shop Shareable Link
+            </h2>
+            <p style="font-size: 13px; color: var(--cp-text-soft); margin: 0 0 10px;">
+              Share this unique link with your customers. Anyone opening it sees only your shop's items and creates an account linked specifically to your shop.
+            </p>
+            <div class="cp-link-box">
+              <input type="text" class="cp-input" id="shopPortalLinkInput" readonly />
+              <button type="button" class="cp-btn cp-btn-primary" id="btnCopyLinkInline">Copy</button>
+            </div>
+            <div class="cp-actions-row" style="margin-top: 12px;">
+              <button type="button" class="cp-btn cp-btn-sm" id="btnShareWhatsAppInline">
+                <i class="fab fa-whatsapp"></i> Share on WhatsApp
+              </button>
+              <button type="button" class="cp-btn cp-btn-sm" id="btnShowQrInline">
+                <i class="fas fa-qrcode"></i> Print Shop QR Poster
+              </button>
+            </div>
+          </div>
+
+          <div class="cp-card">
+            <h2 class="cp-heading" style="font-size: 17px; font-weight: 700; margin-bottom: 8px;">
+              Shop Logo / Brand Photo
+            </h2>
+            <p style="font-size: 13px; color: var(--cp-text-soft); margin: 0 0 14px;">
+              Uploaded logos are optimized in HD and published immediately to your storefront header.
+            </p>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <div class="cp-shop-logo" style="width: 72px; height: 72px; font-size: 22px;" id="cfgLogoPreview">NH</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <input type="file" id="shopLogoFileInput" accept="image/*" style="display: none;" />
+                <button type="button" class="cp-btn cp-btn-sm cp-btn-primary" id="btnUploadShopLogo">
+                  <i class="fas fa-camera"></i> Upload HD Logo
+                </button>
+                <button type="button" class="cp-btn cp-btn-sm cp-btn-danger" id="btnDeleteShopLogo">
+                  <i class="fas fa-trash"></i> Delete Logo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: PORTAL CUSTOMERS ACCESS (EXISTING + NEW + SELF-SIGNUP)    -->
+    <!-- ================================================================ -->
+    <section class="cp-panel" id="panel-customers" role="tabpanel">
+      <div class="cp-card">
+        <div class="cp-toolbar">
+          <div class="cp-search-group">
+            <input type="search" class="cp-input cp-input-search" id="custSearchInput" placeholder="Search customer by name, mobile number, or email..." />
+          </div>
+          <div class="cp-actions-row">
+            <button type="button" class="cp-btn cp-btn-primary" id="btnAddPortalCustomer">
+              <i class="fas fa-user-plus"></i> Add New Customer + Login
+            </button>
+          </div>
+        </div>
+
+        <div class="cp-filter-bar" id="custStatusFilters">
+          <button type="button" class="cp-filter-btn active" data-filter="all">All Customers</button>
+          <button type="button" class="cp-filter-btn" data-filter="active">Portal Active</button>
+          <button type="button" class="cp-filter-btn" data-filter="not_enabled">Not Enabled Yet</button>
+          <button type="button" class="cp-filter-btn" data-filter="self_signup">Self-Registered</button>
+          <button type="button" class="cp-filter-btn" data-filter="blocked">Blocked</button>
+        </div>
+
+        <div class="cp-table-wrap">
+          <table class="cp-table">
+            <thead>
+              <tr>
+                <th>Customer &amp; Contact</th>
+                <th>Source</th>
+                <th>Portal Access</th>
+                <th class="cp-num">Pending Khata</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="portalCustomersBody">
+              <tr><td colspan="5" class="cp-empty">Loading shop customers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: INCOMING CUSTOMER ONLINE ORDERS QUEUE                     -->
+    <!-- ================================================================ -->
+    <section class="cp-panel" id="panel-orders" role="tabpanel">
+      <div class="cp-card">
+        <div class="cp-toolbar">
+          <div class="cp-search-group">
+            <input type="search" class="cp-input cp-input-search" id="orderSearchInput" placeholder="Search order #, customer, phone, bill #, or item..." />
+          </div>
+          <div class="cp-actions-row">
+            <button type="button" class="cp-btn cp-btn-sm" id="btnRefreshOrders">
+              <i class="fas fa-rotate"></i> Refresh Orders
+            </button>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: var(--cp-text-soft); margin-bottom: 12px;">
+          Live queue of online orders placed by your shop's customers. Click <strong>Inspect</strong> to review customer Khata, record optional cash received, add a shop note, and 1-Click Approve into an official Bill.
+        </div>
+
+        <div class="cp-filter-bar" id="orderStatusFilters">
+          <button type="button" class="cp-filter-btn active" data-filter="all">All Orders</button>
+          <button type="button" class="cp-filter-btn" data-filter="pending">Pending</button>
+          <button type="button" class="cp-filter-btn" data-filter="approved">Approved</button>
+          <button type="button" class="cp-filter-btn" data-filter="delivered">Delivered</button>
+          <button type="button" class="cp-filter-btn" data-filter="cancelled">Cancelled</button>
+        </div>
+
+        <div class="cp-table-wrap">
+          <table class="cp-table">
+            <thead>
+              <tr>
+                <th>Order # &amp; Date</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th class="cp-num">Total Amount</th>
+                <th>Status</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminOrdersBody">
+              <tr><td colspan="6" class="cp-empty">Loading online orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 1: ADD / EDIT STOREFRONT ITEM (INSTANT LIVE UPDATE)          -->
+  <!-- ================================================================== -->
+  <div class="cp-modal-backdrop" id="itemEditorModal" aria-hidden="true">
+    <div class="cp-modal" role="dialog" aria-labelledby="itemModalTitle">
+      <div class="cp-modal-header">
+        <h3 class="cp-heading" id="itemModalTitle" style="font-size: 17px; font-weight: 700;">Add Storefront Item</h3>
+        <button type="button" class="cp-btn cp-btn-sm" data-close-modal="itemEditorModal">Close</button>
+      </div>
+
+      <form id="itemEditorForm">
+        <input type="hidden" id="editItemId" />
+        <div class="cp-form-grid">
+          <div class="cp-field full">
+            <label for="editItemName">Item Name *</label>
+            <input type="text" class="cp-input" id="editItemName" required maxlength="120" placeholder="e.g. Dalda Cooking Oil 1L Pouch" />
+          </div>
+          <div class="cp-field">
+            <label for="editItemCategory">Category</label>
+            <input type="text" class="cp-input" id="editItemCategory" maxlength="60" placeholder="Grocery, Beverages..." />
+          </div>
+          <div class="cp-field">
+            <label for="editItemUnit">Unit / Pack</label>
+            <input type="text" class="cp-input" id="editItemUnit" maxlength="24" placeholder="Pcs, Kg, Pack, Carton" />
+          </div>
+          <div class="cp-field">
+            <label for="editItemSalePrice">Online Retail Sale Price (Rs) *</label>
+            <input type="number" class="cp-input cp-mono" id="editItemSalePrice" required min="1" step="0.01" />
+          </div>
+          <div class="cp-field">
+            <label for="editItemMrp">MRP / Original Price (Optional)</label>
+            <input type="number" class="cp-input cp-mono" id="editItemMrp" min="0" step="0.01" placeholder="Shows savings if higher" />
+          </div>
+          <div class="cp-field">
+            <label for="editItemQty">Available Stock Qty</label>
+            <input type="number" class="cp-input cp-mono" id="editItemQty" min="0" step="1" value="10" />
+          </div>
+          <div class="cp-field">
+            <label for="editItemSku">Barcode / SKU (Optional)</label>
+            <input type="text" class="cp-input cp-mono" id="editItemSku" maxlength="48" />
+          </div>
+          <div class="cp-field full">
+            <label for="editItemDescription">Short Retail Description (Optional)</label>
+            <textarea class="cp-textarea" id="editItemDescription" rows="2" maxlength="200" placeholder="Fresh stock, pack details, flavor or brand note..."></textarea>
+          </div>
+          <div class="cp-field full">
+            <label>High-Quality Product Image</label>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div id="editItemImgPreview" style="width: 84px; height: 64px; border-radius: 8px; border: 1px solid var(--cp-border); background: var(--cp-surface-muted); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--cp-text-soft);">No Photo</div>
+              <input type="file" id="editItemPhotoFile" accept="image/*" style="display: none;" />
+              <button type="button" class="cp-btn cp-btn-sm" id="btnPickEditItemPhoto"><i class="fas fa-upload"></i> Upload HD Photo</button>
+              <button type="button" class="cp-btn cp-btn-sm cp-btn-danger" id="btnClearEditItemPhoto"><i class="fas fa-trash"></i> Remove Photo</button>
+            </div>
+            <input type="url" class="cp-input" id="editItemImageUrl" style="margin-top: 8px;" placeholder="Or paste direct HTTPS image URL..." />
+          </div>
+          <div class="cp-field">
+            <label class="cp-toggle-inline">
+              <input type="checkbox" id="editItemVisible" checked /> Visible on Customer Store
+            </label>
+          </div>
+          <div class="cp-field">
+            <label class="cp-toggle-inline">
+              <input type="checkbox" id="editItemFeatured" /> Mark as Featured Item
+            </label>
+          </div>
+        </div>
+
+        <div class="cp-modal-footer">
+          <button type="button" class="cp-btn" data-close-modal="itemEditorModal">Cancel</button>
+          <button type="submit" class="cp-btn cp-btn-primary" id="btnSaveItemModal">Save &amp; Publish Instantly</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 2: ADD NEW CUSTOMER + ENABLE PORTAL LOGIN                    -->
+  <!-- ================================================================== -->
+  <div class="cp-modal-backdrop" id="customerLoginModal" aria-hidden="true">
+    <div class="cp-modal" role="dialog" aria-labelledby="custModalTitle">
+      <div class="cp-modal-header">
+        <h3 class="cp-heading" id="custModalTitle" style="font-size: 17px; font-weight: 700;">Enable Customer Portal Login</h3>
+        <button type="button" class="cp-btn cp-btn-sm" data-close-modal="customerLoginModal">Close</button>
+      </div>
+
+      <form id="customerLoginForm">
+        <input type="hidden" id="modalCustMode" value="create" />
+        <input type="hidden" id="modalCustId" value="" />
+        <div class="cp-form-grid">
+          <div class="cp-field full">
+            <label for="modalCustName">Customer Name *</label>
+            <input type="text" class="cp-input" id="modalCustName" required maxlength="100" placeholder="e.g. Haji Muhammad Akram" />
+          </div>
+          <div class="cp-field">
+            <label for="modalCustPhone">Mobile / WhatsApp Number *</label>
+            <input type="text" class="cp-input cp-mono" id="modalCustPhone" required maxlength="30" placeholder="0300-1234567" />
+          </div>
+          <div class="cp-field">
+            <label for="modalCustEmail">Email (Optional)</label>
+            <input type="email" class="cp-input" id="modalCustEmail" maxlength="160" placeholder="customer@email.com" />
+          </div>
+          <div class="cp-field full">
+            <label for="modalCustAddress">Delivery Address / Area</label>
+            <input type="text" class="cp-input" id="modalCustAddress" maxlength="260" placeholder="Shop/House address..." />
+          </div>
+          <div class="cp-field">
+            <label for="modalCustLoginMethod">Primary Login Identifier</label>
+            <select class="cp-select" id="modalCustLoginMethod">
+              <option value="phone">Mobile Number + Password (Recommended)</option>
+              <option value="email">Email + Password</option>
+            </select>
+          </div>
+          <div class="cp-field">
+            <label for="modalCustPassword">Portal Password (min 6 chars) *</label>
+            <input type="text" class="cp-input cp-mono" id="modalCustPassword" required minlength="6" maxlength="40" placeholder="e.g. 123456" />
+          </div>
+        </div>
+
+        <div style="font-size: 12px; color: var(--cp-text-soft); margin-top: 12px;">
+          Your Shop Admin session stays active — customer credentials are created safely in an isolated secondary session and linked strictly to this shop.
+        </div>
+
+        <div class="cp-modal-footer">
+          <button type="button" class="cp-btn" data-close-modal="customerLoginModal">Cancel</button>
+          <button type="submit" class="cp-btn cp-btn-primary" id="btnSubmitCustLogin">Create &amp; Activate Portal Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 3: SHOP QR CODE POSTER MODAL                                 -->
+  <!-- ================================================================== -->
+  <div class="cp-modal-backdrop" id="qrPosterModal" aria-hidden="true">
+    <div class="cp-modal" style="max-width: 420px; text-align: center;" role="dialog" aria-labelledby="qrModalTitle">
+      <div class="cp-modal-header">
+        <h3 class="cp-heading" id="qrModalTitle" style="font-size: 17px; font-weight: 700;">Shop Online Ordering QR</h3>
+        <button type="button" class="cp-btn cp-btn-sm" data-close-modal="qrPosterModal">Close</button>
+      </div>
+      <div id="qrPosterContent" style="padding: 12px 6px;">
+        <div class="cp-heading" style="font-size: 19px; font-weight: 800; margin-bottom: 4px;" id="qrShopTitle">Your Shop</div>
+        <div style="font-size: 13px; color: var(--cp-text-soft); margin-bottom: 16px;">Scan to view items, order online &amp; check your Khata</div>
+        <div style="display: inline-flex; padding: 14px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <img id="qrCodeImage" alt="Shop Online Portal QR Code" width="220" height="220" referrerpolicy="no-referrer" style="display: block;" />
+        </div>
+        <div class="cp-mono" id="qrShopLinkCaption" style="font-size: 11px; color: var(--cp-text-soft); margin-top: 12px; word-break: break-all;"></div>
+      </div>
+      <div class="cp-modal-footer" style="justify-content: center;">
+        <button type="button" class="cp-btn" id="btnPrintQrPoster"><i class="fas fa-print"></i> Print Counter Poster</button>
+        <button type="button" class="cp-btn cp-btn-primary" id="btnCopyFromQr"><i class="fas fa-copy"></i> Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 4: ORDER DETAIL & 1-CLICK APPROVAL / BILLING INSPECTOR       -->
+  <!-- ================================================================== -->
+  <div class="cp-modal-backdrop" id="orderDetailModal" aria-hidden="true">
+    <div class="cp-modal" style="max-width: 660px;" role="dialog" aria-labelledby="orderDetailTitle">
+      <div class="cp-modal-header">
+        <div>
+          <h3 class="cp-heading" id="orderDetailTitle" style="font-size: 17px; font-weight: 700;">Order Inspector</h3>
+          <div id="orderDetailMeta" style="font-size: 12px; color: var(--cp-text-soft);"></div>
+        </div>
+        <button type="button" class="cp-btn cp-btn-sm" data-close-modal="orderDetailModal">Close</button>
+      </div>
+      <div id="orderInspectorBody"></div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for fast per-card instant HD photo upload -->
+  <input type="file" id="quickCardPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- Non-blocking confirmation toast -->
+  <div class="cp-toast" id="cpToast" role="status" aria-live="polite"></div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+
+  <!-- Central Firebase, SaaS Paywall & NH POS Sidebar Shell -->
+  <script src="firebase-config.js"></script>
+  <script src="saas-modules.js"></script>
+  <script src="sidebar.js?v=5.7.4"></script>
+
+  <!-- Isolated Customer Portal Engine & Dedicated Admin Controller -->
+  <script src="customer-portal-engine.js"></script>
+  <script src="customer-portal-admin.js"></script>
+</body>
+</html>
