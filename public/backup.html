@@ -447,6 +447,34 @@
 
     </div>
 
+    <!-- ===== ⏪ 2B. AUTO-SAFETY CHECKPOINTS & 1-CLICK ROLLBACK (UNDO MERGE / UPLOAD) ===== -->
+    <div class="panel-card" id="rollbackCheckpointsCard" style="border-top: 4px solid #f59e0b; margin-bottom: 20px;">
+        <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h2>
+                    <i class="fas fa-clock-rotate-left" style="color:#d97706;"></i>
+                    <span data-eb-en="Auto-Safety Checkpoints &amp; 1-Click Rollback (Undo Bad Merge)" data-eb-ur="آٹو سیفٹی چیک پوائنٹس اور 1-کلک رول بیک (غلط مرج واپس کریں)">Auto-Safety Checkpoints &amp; 1-Click Rollback (Undo Bad Merge)</span>
+                </h2>
+                <small class="header-note" data-eb-en="Like GitHub deploy revert: before every Merge or Clean Overwrite, NH POS automatically saves a full local checkpoint (0 KB Firebase storage, last 5 versions) so you can reverse any accidental upload in 1 click." data-eb-ur="گٹ ہب ڈپلائے ریورس کی طرح: ہر مرج یا کلین اوور رائٹ سے پہلے NH POS خودکار طریقے سے لوکل سیفٹی چیک پوائنٹ محفوظ کر لیتا ہے (0 KB فائربیس اسٹوریج، آخری 5 ورژن) تاکہ غلط اپلوڈ 1 کلک میں واپس ہو سکے۔">
+                    Like GitHub deploy revert: before every Merge or Clean Overwrite, NH POS automatically saves a full local checkpoint (0 KB Firebase storage, last 5 versions) so you can reverse any accidental upload in 1 click.
+                </small>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #fde68a; padding:5px 10px; border-radius:999px;">
+                    <i class="fas fa-shield-halved"></i> <span data-eb-en="Local IndexedDB · 0 KB Cloud Quota" data-eb-ur="لوکل IndexedDB · 0 KB کلاؤڈ کوٹہ" data-eb-compact="1">Local IndexedDB · 0 KB Cloud Quota</span>
+                </span>
+                <button type="button" class="btn" id="btnCreateManualCheckpoint" style="background:#f59e0b; color:#ffffff; border:none; padding:8px 14px; font-size:12px; font-weight:800; border-radius:8px; cursor:pointer;">
+                    <i class="fas fa-bookmark"></i> <span data-eb-en="Save Checkpoint Now" data-eb-ur="ابھی چیک پوائنٹ محفوظ کریں" data-eb-compact="1">Save Checkpoint Now</span>
+                </button>
+            </div>
+        </div>
+        <div id="rollbackCheckpointsList" style="padding:12px 0 4px;">
+            <div style="font-size:12.5px; color:#64748b; padding:12px; background:#f8fafc; border-radius:9px; border:1px dashed #cbd5e1;" data-eb-en="Loading local safety checkpoints for this category..." data-eb-ur="اس کیٹیگری کے لوکل سیفٹی چیک پوائنٹس لوڈ ہو رہے ہیں...">
+                Loading local safety checkpoints for this category...
+            </div>
+        </div>
+    </div>
+
     <!-- ===== 🛠️ 3. INTERACTIVE SQL & CSV CONVERTER STUDIO ===== -->
     <div class="panel-card" style="border-top: 4px solid #6366f1; margin-bottom: 20px;">
         <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">

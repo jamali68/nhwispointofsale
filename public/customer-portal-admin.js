@@ -301,11 +301,211 @@
   }
 
   // --------------------------------------------------------------------------
+  // GOOGLE DRIVE FALLBACK & LOCAL CATALOG VERSION HISTORY (0 KB FIREBASE)
+  // --------------------------------------------------------------------------
+  function buildImageWithDriveFallback(rawUrl, altText, styleAttr, extraAttrs) {
+    const norm = Engine.normalizeExternalImageUrl(rawUrl);
+    if (!norm.url) return '';
+    const fbAttr = norm.fallbackUrl ? ' data-fallback-src="' + escapeHtml(norm.fallbackUrl) + '"' : '';
+    const stAttr = styleAttr ? ' style="' + styleAttr + '"' : '';
+    const exAttr = extraAttrs ? ' ' + extraAttrs : '';
+    return '<img src="' + escapeHtml(norm.url) + '" alt="' + escapeHtml(altText || 'Image') + '" referrerpolicy="no-referrer"' + fbAttr + stAttr + exAttr + ' />';
+  }
+
+  function getCatalogHistoryStorageKey() {
+    return 'nhpos_portal_catalog_history_' + Engine.sanitizeAgencySlug(state.agencyId || 'shop');
+  }
+
+  function loadCatalogHistoryList() {
+    try {
+      const raw = localStorage.getItem(getCatalogHistoryStorageKey());
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function persistCatalogHistoryList(list) {
+    try {
+      localStorage.setItem(getCatalogHistoryStorageKey(), JSON.stringify(Array.isArray(list) ? list : []));
+      return true;
+    } catch (err) {
+      console.warn('Catalog history localStorage quota warning:', err && err.message);
+      return false;
+    }
+  }
+
+  function saveCatalogRollbackSnapshot(reason) {
+    if (!state.agencyId || !Array.isArray(state.stockItems) || state.stockItems.length === 0) return null;
+    const snap = Engine.buildCatalogRollbackSnapshot({
+      agencyId: state.agencyId,
+      stockItems: state.stockItems,
+      portalConfig: state.portalConfig,
+      orderingEnabled: state.orderingEnabled,
+      reason: reason || 'Catalog Publish'
+    });
+    const nextList = Engine.pushSnapshotRingBuffer(loadCatalogHistoryList(), snap, 5);
+    persistCatalogHistoryList(nextList);
+    return snap;
+  }
+
+  function renderCatalogHistoryList() {
+    const body = $('catalogHistoryBody');
+    if (!body) return;
+    const list = loadCatalogHistoryList();
+    if (!list.length) {
+      body.innerHTML = '<div class="cp-empty" style="padding: 28px 16px;">' +
+        '<div style="font-weight:700; margin-bottom:6px;">No local catalog snapshots yet</div>' +
+        '<div style="font-size:13px;">Click <strong>Save Snapshot Now</strong> above or edit any item/setting — NH POS keeps the latest 5 safety versions right on this device.</div>' +
+      '</div>';
+      return;
+    }
+
+    body.innerHTML = list.map(function (snap, idx) {
+      const dt = snap.createdAt ? new Date(snap.createdAt).toLocaleString() : 'Unknown time';
+      const drivePhotosCount = (snap.items || []).filter(function (x) {
+        return x.imageUrl && x.imageUrl.indexOf('googleusercontent.com') !== -1;
+      }).length;
+      return '<div style="border:1px solid var(--cp-border); border-radius:10px; padding:12px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--cp-surface);">' +
+        '<div style="min-width:210px; flex:1;">' +
+          '<div style="font-weight:700; font-size:14px; color:var(--cp-text);">' +
+            (idx === 0 ? '<span style="color:#059669; margin-right:6px;">[Latest]</span>' : '') +
+            escapeHtml(snap.reason || 'Catalog Snapshot') +
+          '</div>' +
+          '<div style="font-size:12px; color:var(--cp-text-soft); margin-top:3px;">' +
+            escapeHtml(dt) + ' · <strong>' + Number(snap.itemCount || 0) + '</strong> items' +
+            (drivePhotosCount > 0 ? ' · ' + drivePhotosCount + ' Drive HD links' : '') +
+            ' · Ordering: <strong>' + (snap.orderingEnabled ? 'ON' : 'OFF') + '</strong>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+          '<button type="button" class="cp-btn cp-btn-sm cp-btn-primary" data-cat-rollback="' + escapeHtml(snap.id) + '">' +
+            '<i class="fas fa-undo"></i> 1-Click Rollback' +
+          '</button>' +
+          '<button type="button" class="cp-btn cp-btn-sm cp-btn-danger" data-cat-snap-del="' + escapeHtml(snap.id) + '" title="Remove local snapshot">' +
+            '<i class="fas fa-trash"></i>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function openCatalogHistoryModal() {
+    renderCatalogHistoryList();
+    openModal('catalogHistoryModal');
+  }
+
+  async function rollbackCatalogToSnapshot(snapshotId) {
+    const list = loadCatalogHistoryList();
+    const target = list.find(function (s) { return s.id === snapshotId; });
+    if (!target) {
+      showToast('Snapshot not found');
+      return;
+    }
+
+    const dtLabel = target.createdAt ? new Date(target.createdAt).toLocaleString() : target.id;
+    const ask = await Swal.fire({
+      title: 'Rollback Catalog to Previous Version?',
+      html: '<p style="font-size:13px; line-height:1.55;">This will restore <strong>' + Number(target.itemCount || 0) + '</strong> items\' storefront prices, Google Drive/HTTPS photo URLs, featured/hidden status, and storefront settings back to:<br><strong>' + escapeHtml(target.reason || 'Snapshot') + '</strong> (' + escapeHtml(dtLabel) + ').</p><p style="font-size:12px; color:#059669; margin-top:8px;">Current state will also be auto-saved first so even this rollback can be undone!</p>',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Rollback Catalog',
+      confirmButtonColor: '#059669'
+    });
+    if (!ask.isConfirmed) return;
+
+    try {
+      showToast('Saving current safety snapshot & rolling back...');
+      saveCatalogRollbackSnapshot('Before Rollback (' + (target.reason || 'Undo') + ')');
+
+      const nowIso = new Date().toISOString();
+      const existingIds = new Set(state.stockItems.map(function (it) { return it.id; }));
+      const snapItems = Array.isArray(target.items) ? target.items : [];
+
+      // Chunk Firestore writes safely (max 350 per batch)
+      for (var i = 0; i < snapItems.length; i += 350) {
+        const chunk = snapItems.slice(i, i + 350);
+        const batch = db.batch();
+        chunk.forEach(function (it) {
+          if (!it || !it.id) return;
+          const ref = db.collection('stock').doc(it.id);
+          const patch = {
+            agencyId: state.agencyId,
+            name: it.name,
+            category: it.category || 'General',
+            unit: it.unit || 'Pcs',
+            sku: it.sku || '',
+            salePrice: it.salePrice,
+            retailPrice: it.salePrice,
+            portalPrice: it.salePrice,
+            mrp: it.mrp || 0,
+            qty: it.qty,
+            portalHidden: it.portalHidden === true,
+            portalFeatured: it.portalFeatured === true,
+            portalDescription: it.portalDescription || '',
+            updatedAt: nowIso
+          };
+          if (it.imageUrl !== undefined) {
+            patch.imageUrl = it.imageUrl;
+            patch.photoUrl = it.imageUrl;
+          }
+          if (it.imageMediaId !== undefined) {
+            patch.imageMediaId = it.imageMediaId;
+          }
+          if (existingIds.has(it.id)) {
+            batch.set(ref, patch, { merge: true });
+          } else {
+            batch.set(ref, Object.assign({ createdAt: nowIso }, patch), { merge: true });
+          }
+
+          // Update in-memory stock list cleanly
+          const localIdx = state.stockItems.findIndex(function (x) { return x.id === it.id; });
+          if (localIdx !== -1) {
+            state.stockItems[localIdx] = Object.assign({}, state.stockItems[localIdx], patch);
+          } else {
+            state.stockItems.push(Object.assign({ id: it.id }, patch));
+          }
+        });
+        await batch.commit();
+      }
+
+      if (target.portalConfig && typeof target.portalConfig === 'object') {
+        state.portalConfig = Object.assign({}, state.portalConfig, target.portalConfig);
+      }
+      state.orderingEnabled = target.orderingEnabled === true;
+
+      await db.collection('agencies').doc(state.agencyId).set({
+        portalOrderingEnabled: state.orderingEnabled,
+        portalConfig: state.portalConfig,
+        logoUrl: state.portalConfig.shopLogoUrl || '',
+        updatedAt: nowIso
+      }, { merge: true });
+
+      await publishPublicCatalogNow(true, { skipHistory: true });
+      renderHeaderAndKpis();
+      renderStorefrontSettingsForm();
+      renderItemsGrid();
+      renderCatalogHistoryList();
+      closeModal('catalogHistoryModal');
+      showToast('Catalog rolled back & published live!');
+    } catch (err) {
+      Swal.fire('Rollback Failed', (err && err.message) || 'Could not restore catalog snapshot.', 'error');
+    }
+  }
+
+  // --------------------------------------------------------------------------
   // LIVE PUBLIC CATALOG PUBLISH (STRICT COST/MARGIN STRIPPING + 1-DOC SNAPSHOT)
   // --------------------------------------------------------------------------
-  async function publishPublicCatalogNow(silent) {
+  async function publishPublicCatalogNow(silent, options) {
     if (!state.agencyId) return null;
+    const opts = options && typeof options === 'object' ? options : {};
     const nowIso = new Date().toISOString();
+
+    if (!opts.skipHistory && state.stockItems.length > 0) {
+      saveCatalogRollbackSnapshot(opts.historyReason || (silent ? 'Auto-Save Catalog Sync' : 'Manual Catalog Sync'));
+    }
 
     // Ensure catalog stays safely under Firestore 1 MB document limit even with many inline thumbnails
     let estimatedBytes = 0;
@@ -470,10 +670,16 @@
     $('adminShopName').textContent = shopName;
 
     const logoHtml = state.portalConfig.shopLogoUrl
-      ? '<img src="' + escapeHtml(state.portalConfig.shopLogoUrl) + '" alt="' + escapeHtml(shopName) + '" referrerpolicy="no-referrer" />'
+      ? buildImageWithDriveFallback(state.portalConfig.shopLogoUrl, shopName, '', '')
       : escapeHtml(shopName.slice(0, 2).toUpperCase());
     $('adminShopLogoBox').innerHTML = logoHtml;
     $('cfgLogoPreview').innerHTML = logoHtml;
+    const cfgLogoUrlInput = $('cfgShopLogoUrl');
+    if (cfgLogoUrlInput) {
+      cfgLogoUrlInput.value = state.portalConfig.shopLogoUrl && state.portalConfig.shopLogoUrl.startsWith('http')
+        ? state.portalConfig.shopLogoUrl
+        : '';
+    }
 
     const stateEl = $('adminPortalStateLabel');
     stateEl.textContent = state.orderingEnabled ? 'Online Ordering Active' : 'Online Ordering Paused';
@@ -587,7 +793,7 @@
       const imgSrc = getResolvedItemImage(it);
 
       const mediaHtml = imgSrc
-        ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + name + '" referrerpolicy="no-referrer" loading="lazy" />'
+        ? buildImageWithDriveFallback(imgSrc, it.name || it.itemName || 'Product', '', 'loading="lazy"')
         : '<div class="cp-item-fallback"><i class="fas fa-image" style="font-size:24px; opacity:0.55;"></i><span>No product photo yet</span></div>';
 
       const deletePhotoBtn = imgSrc
@@ -902,12 +1108,67 @@
     $('editItemFeatured').checked = item ? (item.portalFeatured === true || item.featured === true) : false;
 
     const imgSrc = item ? getResolvedItemImage(item) : '';
-    $('editItemImageUrl').value = imgSrc && imgSrc.startsWith('http') ? imgSrc : '';
-    $('editItemImgPreview').innerHTML = imgSrc
-      ? '<img src="' + escapeHtml(imgSrc) + '" alt="Preview" style="width:100%;height:100%;object-fit:cover;" />'
+    const normImg = Engine.normalizeExternalImageUrl(imgSrc);
+    $('editItemImageUrl').value = normImg.url && normImg.url.startsWith('http') ? normImg.url : '';
+    $('editItemImgPreview').innerHTML = normImg.url
+      ? buildImageWithDriveFallback(normImg.url, 'Preview', 'width:100%;height:100%;object-fit:cover;', '')
       : 'No Photo';
+    const driveHint = $('editItemDriveHint');
+    if (driveHint) {
+      if (normImg.isGoogleDrive) {
+        driveHint.style.color = '#059669';
+        driveHint.textContent = 'Google Drive HD direct link active (0 KB Firebase storage used).';
+      } else {
+        driveHint.style.color = 'var(--cp-text-soft)';
+        driveHint.textContent = 'Tip: Paste any Google Drive share link — NH POS automatically converts it to a fast HD image with 0 KB Firebase storage.';
+      }
+    }
 
     openModal('itemEditorModal');
+  }
+
+  function previewAndConvertItemImageUrl(notifyOnDrive) {
+    const input = $('editItemImageUrl');
+    const hint = $('editItemDriveHint');
+    const preview = $('editItemImgPreview');
+    if (!input) return;
+    const raw = String(input.value || '').trim();
+    if (!raw) {
+      if (!state.pendingModalImageFile) preview.textContent = 'No Photo';
+      if (hint) {
+        hint.style.color = 'var(--cp-text-soft)';
+        hint.textContent = 'Tip: Paste any Google Drive share link — NH POS automatically converts it to a fast HD image with 0 KB Firebase storage.';
+      }
+      return;
+    }
+
+    const norm = Engine.normalizeExternalImageUrl(raw);
+    if (!norm.url) {
+      if (hint) {
+        hint.style.color = '#dc2626';
+        hint.textContent = 'Invalid URL — please paste a valid HTTPS image link or Google Drive "Copy link".';
+      }
+      return;
+    }
+
+    state.pendingModalImageFile = null;
+    state.pendingModalImageCleared = false;
+    if (norm.isGoogleDrive && norm.url !== raw) {
+      input.value = norm.url;
+    }
+    preview.innerHTML = buildImageWithDriveFallback(norm.url, 'Preview', 'width:100%;height:100%;object-fit:cover;', '');
+    if (hint) {
+      if (norm.isGoogleDrive) {
+        hint.style.color = '#059669';
+        hint.textContent = 'Google Drive link auto-converted to HD Direct Image (0 KB Firebase storage)! Make sure sharing is set to "Anyone with the link".';
+      } else {
+        hint.style.color = '#059669';
+        hint.textContent = 'Direct HTTPS image preview ready (0 KB Firebase storage).';
+      }
+    }
+    if (notifyOnDrive && norm.isGoogleDrive) {
+      showToast('Google Drive link converted to HD Direct Image (0 KB storage)');
+    }
   }
 
   async function handleSaveItemModal(ev) {
@@ -1074,6 +1335,41 @@
     await publishPublicCatalogNow(true);
     renderHeaderAndKpis();
     showToast('Shop logo removed live');
+  }
+
+  async function handleApplyShopLogoUrl() {
+    const input = $('cfgShopLogoUrl');
+    const hint = $('cfgShopLogoHint');
+    if (!input) return;
+    const raw = String(input.value || '').trim();
+    const norm = Engine.normalizeExternalImageUrl(raw);
+    if (!norm.url) {
+      if (hint) {
+        hint.style.color = '#dc2626';
+        hint.textContent = 'Please paste a valid Google Drive share link or HTTPS logo URL.';
+      }
+      return;
+    }
+    try {
+      input.value = norm.url;
+      state.portalConfig.shopLogoUrl = norm.url;
+      await db.collection('agencies').doc(state.agencyId).set({
+        logoUrl: norm.url,
+        portalConfig: state.portalConfig,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      await publishPublicCatalogNow(true, { historyReason: 'Shop Logo Drive Link Update' });
+      renderHeaderAndKpis();
+      if (hint) {
+        hint.style.color = '#059669';
+        hint.textContent = norm.isGoogleDrive
+          ? 'Google Drive HD logo applied live (0 KB Firebase storage)!'
+          : 'HTTPS logo link published live (0 KB Firebase storage)!';
+      }
+      showToast('Shop logo link published live');
+    } catch (err) {
+      Swal.fire('Logo Link Error', (err && err.message) || 'Could not save shop logo link.', 'error');
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1649,7 +1945,47 @@
     $('btnOpenQrModal').addEventListener('click', openQrPosterModal);
     $('btnShowQrInline').addEventListener('click', openQrPosterModal);
     $('btnPrintQrPoster').addEventListener('click', function () { window.print(); });
+    if ($('btnOpenCatalogHistory')) {
+      $('btnOpenCatalogHistory').addEventListener('click', openCatalogHistoryModal);
+    }
+    if ($('btnSaveManualCatalogSnap')) {
+      $('btnSaveManualCatalogSnap').addEventListener('click', function () {
+        const snap = saveCatalogRollbackSnapshot('Manual Safety Checkpoint');
+        if (snap) {
+          renderCatalogHistoryList();
+          showToast('Catalog safety snapshot saved locally (' + snap.itemCount + ' items)');
+        }
+      });
+    }
+    if ($('catalogHistoryBody')) {
+      $('catalogHistoryBody').addEventListener('click', function (e) {
+        const rbBtn = e.target.closest('[data-cat-rollback]');
+        if (rbBtn) {
+          rollbackCatalogToSnapshot(rbBtn.dataset.catRollback);
+          return;
+        }
+        const delBtn = e.target.closest('[data-cat-snap-del]');
+        if (delBtn) {
+          const id = delBtn.dataset.catSnapDel;
+          const next = loadCatalogHistoryList().filter(function (s) { return s.id !== id; });
+          persistCatalogHistoryList(next);
+          renderCatalogHistoryList();
+          showToast('Local snapshot removed');
+        }
+      });
+    }
     $('btnForceSyncCatalog').addEventListener('click', function () { publishPublicCatalogNow(false); });
+
+    // Global capture-phase Google Drive thumbnail fallback for images
+    document.addEventListener('error', function (ev) {
+      const img = ev && ev.target;
+      if (!img || img.tagName !== 'IMG') return;
+      const fb = img.getAttribute('data-fallback-src');
+      if (fb && img.getAttribute('src') !== fb) {
+        img.removeAttribute('data-fallback-src');
+        img.setAttribute('src', fb);
+      }
+    }, true);
 
     // Items filters & search
     $('itemSearchInput').addEventListener('input', function (e) {
@@ -1731,7 +2067,21 @@
       state.pendingModalImageCleared = true;
       $('editItemImageUrl').value = '';
       $('editItemImgPreview').textContent = 'No Photo';
+      const hint = $('editItemDriveHint');
+      if (hint) {
+        hint.style.color = 'var(--cp-text-soft)';
+        hint.textContent = 'Tip: Paste any Google Drive share link — NH POS automatically converts it to a fast HD image with 0 KB Firebase storage.';
+      }
     });
+    if ($('editItemImageUrl')) {
+      $('editItemImageUrl').addEventListener('change', function () { previewAndConvertItemImageUrl(true); });
+      $('editItemImageUrl').addEventListener('paste', function () {
+        setTimeout(function () { previewAndConvertItemImageUrl(true); }, 25);
+      });
+    }
+    if ($('btnPreviewImageUrl')) {
+      $('btnPreviewImageUrl').addEventListener('click', function () { previewAndConvertItemImageUrl(true); });
+    }
     $('itemEditorForm').addEventListener('submit', handleSaveItemModal);
 
     // Storefront 3-View Mode selector & save
@@ -1744,7 +2094,7 @@
     });
     $('btnSaveStorefrontSettings').addEventListener('click', handleSaveStorefrontSettings);
 
-    // Shop logo upload/delete
+    // Shop logo upload/delete & Drive link
     $('btnUploadShopLogo').addEventListener('click', function () {
       const input = $('shopLogoFileInput');
       input.value = '';
@@ -1755,6 +2105,9 @@
       if (file) handleShopLogoUpload(file);
     });
     $('btnDeleteShopLogo').addEventListener('click', handleShopLogoDelete);
+    if ($('btnApplyShopLogoUrl')) {
+      $('btnApplyShopLogoUrl').addEventListener('click', handleApplyShopLogoUrl);
+    }
 
     // Customers filters, search & modal
     $('custSearchInput').addEventListener('input', function (e) {

@@ -479,18 +479,30 @@ const UNIVERSAL_CORE_CHAPTERS = [
       {
         headingEn: 'Restore Safely When Needed',
         headingUr: 'ضرورت پڑنے پر ڈیٹا بحال کریں',
-        detailEn: 'Choose your saved `.json` backup file inside the Restore panel, preview the record counts, and confirm restore.',
-        detailUr: 'Restore سیکشن میں اپنی محفوظ شدہ JSON فائل منتخب کریں، ریکارڈ کی تعداد چیک کریں اور بحال کر لیں۔'
+        detailEn: 'Choose your saved `.json`, `.sql`, or `.csv` file inside the Restore panel, preview the record counts, pick Merge or Clean Overwrite, and confirm restore.',
+        detailUr: 'Restore سیکشن میں اپنی محفوظ شدہ JSON، SQL یا CSV فائل منتخب کریں، ریکارڈ کی تعداد چیک کریں، Merge یا Clean Overwrite چن کر بحال کر لیں۔'
+      },
+      {
+        headingEn: 'Auto-Safety Checkpoints & 1-Click Rollback (Undo Bad Merge)',
+        headingUr: 'آٹو سیفٹی چیک پوائنٹس اور 1-کلک رول بیک (غلط مرج واپس کریں)',
+        detailEn: 'Just like GitHub deploy rollback: right before every Merge or Clean Overwrite, NH POS automatically saves a full local checkpoint of your current category data inside your device (IndexedDB, 0 KB Firebase storage, keeps last 5 checkpoints). If an uploaded file causes duplicate or broken records, open the "Auto-Safety Checkpoints & 1-Click Rollback" card and click "1-Click Rollback" to cleanly undo the merge and restore exact original data.',
+        detailUr: 'گٹ ہب ڈپلائے ریورس کی طرح: ہر Merge یا Clean Overwrite سے ٹھیک پہلے NH POS خودکار طریقے سے موجودہ کیٹیگری کے ڈیٹا کا مکمل لوکل سیفٹی چیک پوائنٹ محفوظ کر لیتا ہے (ڈیوائس IndexedDB میں، 0 KB فائربیس اسٹوریج، آخری 5 چیک پوائنٹس)۔ اگر اپلوڈ یا مرج سے کوئی مسئلہ ہو جائے تو "1-Click Rollback" دبا کر فوراً پرانا اصل ڈیٹا واپس لا سکتے ہیں۔'
       }
     ],
-    tipsEn: 'Even though Cloud Sync saves your data automatically to Firebase, keeping a weekly offline JSON backup gives you double protection.',
-    tipsUr: 'اگرچہ کلاؤڈ سنک ڈیٹا خودکار محفوظ کرتا ہے، لیکن ہفتہ وار آف لائن JSON بیک اپ آپ کو دوہرا تحفظ دیتا ہے۔',
+    tipsEn: 'Even though Cloud Sync saves your data automatically to Firebase, keeping a weekly offline JSON backup and clicking "Save Checkpoint Now" before big imports gives you 1-click rollback protection.',
+    tipsUr: 'اگرچہ کلاؤڈ سنک ڈیٹا خودکار محفوظ کرتا ہے، لیکن ہفتہ وار آف لائن JSON بیک اپ اور بڑے امپورٹ سے پہلے "Save Checkpoint Now" آپ کو 1-کلک رول بیک تحفظ دیتا ہے۔',
     faqs: [
       {
         qEn: 'Will changing my mobile phone delete my NH POS data?',
         qUr: 'کیا موبائل تبدیل کرنے سے میرا ڈیٹا ختم ہو جائے گا؟',
         aEn: 'No. Simply sign in with your account on the new phone and your synced cloud data loads automatically—and your JSON backup provides extra peace of mind.',
         aUr: 'نہیں، نئے موبائل پر اپنے اکاؤنٹ سے لاگ ان کریں تو کلاؤڈ ڈیٹا خودکار آ جائے گا، اور JSON بیک اپ اضافی حفاظت دیتا ہے۔'
+      },
+      {
+        qEn: 'If a data upload or Merge messes up my stock or customers, can I reverse it?',
+        qUr: 'اگر ڈیٹا اپلوڈ یا مرج ہونے سے اسٹاک یا کسٹمرز خراب ہو جائیں تو کیا واپس ریورس ہو سکتا ہے؟',
+        aEn: 'Yes. Before every restore or merge, NH POS auto-saves a local checkpoint. Click "1-Click Rollback" on that checkpoint to cleanly remove bad merged rows and restore your exact prior data—using 0 KB of Firebase storage.',
+        aUr: 'جی ہاں! ہر اپلوڈ یا مرج سے پہلے سسٹم خودکار لوکل چیک پوائنٹ محفوظ کر لیتا ہے۔ بس اس چیک پوائنٹ پر "1-Click Rollback" دبائیں تو غلط مرج شدہ ڈیٹا صاف ہو کر اصل ریکارڈ بحال ہو جائے گا (اور فائربیس اسٹوریج 0 KB خرچ ہو گی)۔'
       }
     ],
     addedInVersion: '5.8.26'
@@ -744,16 +756,28 @@ const UNIVERSAL_CORE_CHAPTERS = [
         headingUr: 'پوائنٹ 8 — آف لائن PWA کیشنگ، ایپ انسٹال بٹن اور سپر ایڈمن پیکیج کنٹرول',
         detailEn: 'All Customer Portal screens are precached in the Service Worker for fast loading. Customers see an "Install App" button on Android/Desktop (and guided "Add to Home Screen" steps on iOS Safari) plus a live Offline Mode indicator if internet drops. Super Admin can enable or lock the Customer Online Portal module per SaaS package or per individual shop anytime.',
         detailUr: 'کسٹمر پورٹل کی تمام فائلیں آف لائن PWA میں کیش ہوتی ہیں۔ گاہک کو اینڈرائیڈ/ڈیسک ٹاپ پر "Install App" بٹن (اور آئی فون پر Add to Home گائیڈ) اور انٹرنیٹ بند ہونے پر Offline Mode پٹی نظر آتی ہے۔ سپر ایڈمن کسی بھی پیکیج یا مخصوص دکان کے لیے اس ماڈیول کو ایک کلک پر آن یا لاک کر سکتا ہے۔'
+      },
+      {
+        headingEn: 'Point 9 — Free Google Drive HD Photos (0 KB Firebase Quota) & Catalog 1-Click Rollback',
+        headingUr: 'پوائنٹ 9 — مفت گوگل ڈرائیو ایچ ڈی تصاویر (0 KB فائربیس کوٹہ) اور کیٹلاگ 1-کلک رول بیک',
+        detailEn: 'To keep Firebase Storage usage at 0 KB even with hundreds of shops and thousands of HD product photos: (1) Upload photos to your Google Drive, (2) Set Share access to "Anyone with the link" (Viewer), (3) Copy the link and paste it into any Product Image or Shop Logo URL box—NH POS automatically converts it into a fast HD direct image with automatic fallback. Plus, click "History / Rollback" in the top bar anytime to restore any of the last 5 local catalog snapshots (prices, photos, featured/hidden flags, storefront settings) in 1 click.',
+        detailUr: 'فائربیس کے 1GB اسٹوریج کوٹے کو مکمل بچانے کے لیے: (1) پروڈکٹ کی ایچ ڈی تصویر اپنی گوگل ڈرائیو میں اپلوڈ کریں، (2) شیئر سیٹنگ میں "Anyone with the link" (Viewer) منتخب کریں، (3) لنک کاپی کر کے آئٹم یا شاپ لوگو باکس میں پیسٹ کر دیں—NH POS خودکار اسے تیز ایچ ڈی امیج میں کنورٹ کر دیتا ہے (0 KB فائربیس اسٹوریج)۔ ساتھ ہی اوپر "History / Rollback" بٹن سے پچھلے 5 کیٹلاگ ورژنز میں سے کسی پر بھی 1 کلک میں واپس جایا جا سکتا ہے۔'
       }
     ],
-    tipsEn: 'Every time you adjust a price or photo inside Customer Online Portal, it syncs live automatically—no manual deploy needed. Share your Shop QR poster at the billing counter so walk-in buyers install your store on their phone in 10 seconds.',
-    tipsUr: 'کسٹمر پورٹل میں قیمت یا تصویر بدلنے پر اسٹور خودکار لائیو اپڈیٹ ہو جاتا ہے۔ اپنی دکان کا QR پوسٹر کاؤنٹر پر لگائیں تاکہ ہر آنے والا گاہک 10 سیکنڈ میں آپ کا آن لائن اسٹور اپنے موبائل پر محفوظ کر لے۔',
+    tipsEn: 'Use Google Drive "Copy link" for HD product photos to keep Firebase storage at 0 KB, and use "History / Rollback" anytime you want to undo accidental catalog price or photo edits.',
+    tipsUr: 'فائربیس اسٹوریج بچانے کے لیے پروڈکٹس کی ایچ ڈی تصاویر گوگل ڈرائیو لنک کے ذریعے لگائیں (0 KB کوٹہ)، اور کسی غلط تبدیلی کو واپس کرنے کے لیے "History / Rollback" استعمال کریں۔',
     faqs: [
       {
         qEn: 'Does changing an item price or adding/deleting a photo require Super Admin deployment?',
         qUr: 'کیا آئٹم کی قیمت بدلنے یا تصویر ایڈ/ڈیلیٹ کرنے کے لیے سپر ایڈمن کے ڈپلائے کی ضرورت ہوتی ہے؟',
         aEn: 'No. Every Shop Admin manages their own retail prices, featured flags, and HD photos independently—changes go live immediately on their shop link.',
         aUr: 'نہیں! ہر شاپ ایڈمن اپنی قیمتیں اور ایچ ڈی تصاویر خود فوری طور پر ایڈ، ایڈٹ یا ڈیلیٹ کر سکتا ہے اور تبدیلی اسی لمحے دکان کے لنک پر لائیو ہو جاتی ہے۔'
+      },
+      {
+        qEn: 'How can I add HD product photos without using Firebase Storage quota?',
+        qUr: 'فائربیس اسٹوریج کوٹہ خرچ کیے بغیر ایچ ڈی پروڈکٹ فوٹوز کیسے لگائیں؟',
+        aEn: 'Upload the image to Google Drive, set sharing to "Anyone with the link" (Viewer), click Copy link, and paste it in the Product Image or Shop Logo URL box. NH POS auto-converts it to a fast direct HD image using 0 KB of Firebase Storage.',
+        aUr: 'تصویر گوگل ڈرائیو میں اپلوڈ کریں، شیئرنگ "Anyone with the link" (Viewer) رکھیں، لنک کاپی کر کے آئٹم یا لوگو باکس میں پیسٹ کر دیں—NH POS خودکار ایچ ڈی تصویر دکھا دے گا اور فائربیس اسٹوریج 0 KB استعمال ہو گی۔'
       },
       {
         qEn: 'Can customers log in using only a Mobile Number without an email address?',

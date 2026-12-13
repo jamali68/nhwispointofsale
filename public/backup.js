@@ -1037,6 +1037,7 @@ if (auth) {
 
             updateBackupStatusUI();
             await loadStatsCounts();
+            await renderRollbackCheckpoints();
 
             if (window.hideNHLoader) {
                 window.hideNHLoader();
@@ -1057,6 +1058,7 @@ if (typeof window !== 'undefined') {
         }
         updateBackupStatusUI();
         await loadStatsCounts();
+        await renderRollbackCheckpoints();
     });
 }
 
@@ -1624,6 +1626,9 @@ async function openRestoreConfirmationModal(parsed, sourceLabel = 'Backup File')
                     <option value="merge" selected>🔄 ${ebT('Merge & Update (Safe: Adds/updates records without deleting existing data)', 'مرج اور اپڈیٹ (محفوظ: پرانا ڈیٹا حذف کیے بغیر ریکارڈز شامل/اپڈیٹ ہوں گے)')}</option>
                     <option value="clean">🧹 ${ebT('Clean Overwrite (Replaces only current category data with this file)', 'کلین اوور رائٹ (صرف موجودہ کیٹیگری کا ڈیٹا اس فائل سے تبدیل ہو گا)')}</option>
                 </select>
+                <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:8px; padding:8px 10px; font-size:12px; margin-bottom:10px;">
+                    🛡️ <b>${ebMix('Auto-Rollback Protection Active:', 'آٹو رول بیک تحفظ فعال ہے:')}</b> ${ebMix('A full safety checkpoint of your current data will be saved locally before import so you can undo any merge issue in 1 click.', 'امپورٹ سے پہلے موجودہ ڈیٹا کا مکمل سیفٹی چیک پوائنٹ لوکل محفوظ ہو جائے گا تاکہ کوئی بھی مسئلہ 1 کلک میں واپس ہو سکے۔')}
+                </div>
                 <small style="color:#b91c1c;">${ebMix('Type <b>RESTORE</b> to confirm cloud import:', 'کلاؤڈ امپورٹ کی تصدیق کے لیے <b>RESTORE</b> لکھیں:')}</small>
                 <input id="swalConfirmText" class="swal2-input" placeholder="${ebT('Type RESTORE', 'RESTORE لکھیں')}" style="margin-top:4px; width:100%;">
             </div>
@@ -1643,19 +1648,258 @@ async function openRestoreConfirmationModal(parsed, sourceLabel = 'Backup File')
     });
 
     if (confirmChoice) {
-        await executeRestore(d, confirmChoice);
+        await executeRestore(d, confirmChoice, { sourceLabel });
     }
 }
 
-async function executeRestore(data, mode) {
+// ============================================
+// ⏪ 2B. AUTO-SAFETY CHECKPOINTS & 1-CLICK ROLLBACK VAULT (LOCAL INDEXEDDB · 0 KB CLOUD)
+// ============================================
+const ROLLBACK_VAULT_DB = 'NHPOS_Backup_Rollback_Vault_v1';
+const ROLLBACK_VAULT_STORE = 'checkpoints';
+const ROLLBACK_MAX_PER_SCOPE = 5;
+
+function getRollbackScopeKey() {
+    return `${myAgencyId || 'agency'}__${getActiveBackupCategory()}`;
+}
+
+function escapeRollbackHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function openRollbackVaultDb() {
+    return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+            resolve(null);
+            return;
+        }
+        const req = indexedDB.open(ROLLBACK_VAULT_DB, 1);
+        req.onupgradeneeded = (ev) => {
+            const idb = ev.target.result;
+            if (!idb.objectStoreNames.contains(ROLLBACK_VAULT_STORE)) {
+                const store = idb.createObjectStore(ROLLBACK_VAULT_STORE, { keyPath: 'id' });
+                store.createIndex('scopeKey', 'scopeKey', { unique: false });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+}
+
+async function listRollbackCheckpoints(scopeKey = getRollbackScopeKey()) {
+    try {
+        const idb = await openRollbackVaultDb();
+        if (!idb) return [];
+        return await new Promise((resolve, reject) => {
+            const tx = idb.transaction(ROLLBACK_VAULT_STORE, 'readonly');
+            const store = tx.objectStore(ROLLBACK_VAULT_STORE);
+            const idx = store.index('scopeKey');
+            const req = idx.getAll(scopeKey);
+            req.onsuccess = () => {
+                const rows = Array.isArray(req.result) ? req.result : [];
+                rows.sort((a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0));
+                resolve(rows);
+            };
+            req.onerror = () => reject(req.error);
+        });
+    } catch (err) {
+        console.warn('Rollback vault list error:', err);
+        return [];
+    }
+}
+
+async function deleteRollbackCheckpoint(checkpointId) {
+    try {
+        const idb = await openRollbackVaultDb();
+        if (!idb) return false;
+        await new Promise((resolve, reject) => {
+            const tx = idb.transaction(ROLLBACK_VAULT_STORE, 'readwrite');
+            tx.objectStore(ROLLBACK_VAULT_STORE).delete(checkpointId);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+        return true;
+    } catch (err) {
+        console.warn('Rollback vault delete error:', err);
+        return false;
+    }
+}
+
+async function saveRollbackCheckpoint(reasonLabel = 'Manual Safety Checkpoint', options = {}) {
+    if (!myAgencyId) return null;
+    try {
+        if (!options.skipReload) {
+            await loadStatsCounts();
+        }
+        const payload = getCurrentFullBackupPayload();
+        const validation = validateBackupPayload(payload);
+        const now = Date.now();
+        const scopeKey = getRollbackScopeKey();
+        const record = {
+            id: `rb_${scopeKey}_${now}_${Math.floor(Math.random() * 1000)}`,
+            scopeKey,
+            agencyId: myAgencyId,
+            businessCategory: getActiveBackupCategory(),
+            label: String(reasonLabel || 'Safety Checkpoint').slice(0, 140),
+            createdAt: new Date(now).toISOString(),
+            createdAtMs: now,
+            totalDocs: validation.totalDocs,
+            counts: validation.counts,
+            payload
+        };
+
+        const idb = await openRollbackVaultDb();
+        if (!idb) return null;
+
+        await new Promise((resolve, reject) => {
+            const tx = idb.transaction(ROLLBACK_VAULT_STORE, 'readwrite');
+            tx.objectStore(ROLLBACK_VAULT_STORE).put(record);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+
+        // Enforce 5-checkpoint ring buffer per agency + category scope
+        const allInScope = await listRollbackCheckpoints(scopeKey);
+        if (allInScope.length > ROLLBACK_MAX_PER_SCOPE) {
+            const stale = allInScope.slice(ROLLBACK_MAX_PER_SCOPE);
+            for (const oldCp of stale) {
+                await deleteRollbackCheckpoint(oldCp.id);
+            }
+        }
+        await renderRollbackCheckpoints();
+        return record;
+    } catch (err) {
+        console.warn('Auto rollback checkpoint warning:', err);
+        return null;
+    }
+}
+
+async function renderRollbackCheckpoints() {
+    if (typeof document === 'undefined') return;
+    const container = document.getElementById('rollbackCheckpointsList');
+    if (!container) return;
+    if (!myAgencyId) return;
+
+    const list = await listRollbackCheckpoints(getRollbackScopeKey());
+    if (!list.length) {
+        container.innerHTML = `
+            <div style="font-size:12.5px; color:#64748b; padding:14px; background:#f8fafc; border-radius:9px; border:1px dashed #cbd5e1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <span><i class="fas fa-info-circle" style="color:#d97706;"></i> ${ebMix('No safety checkpoints saved yet for this category. Click <b>Save Checkpoint Now</b> or run any import — a checkpoint will auto-save before changes begin.', 'اس کیٹیگری کے لیے ابھی کوئی سیفٹی چیک پوائنٹ محفوظ نہیں ہے۔ <b>ابھی چیک پوائنٹ محفوظ کریں</b> دبائیں یا کوئی بھی امپورٹ کریں — تبدیلی سے پہلے خودکار محفوظ ہو جائے گا۔')}</span>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = list.map((cp, idx) => {
+        const dt = cp.createdAt ? new Date(cp.createdAt).toLocaleString() : '';
+        const c = cp.counts || {};
+        const latestTag = idx === 0
+            ? `<span style="background:#dcfce7; color:#166534; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:6px; margin-right:6px;">${ebT('LATEST', 'تازہ ترین')}</span>`
+            : '';
+        return `
+            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#ffffff; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:220px;">
+                    <div style="font-weight:800; font-size:13.5px; color:#0f172a;">
+                        ${latestTag}${escapeRollbackHtml(cp.label)}
+                    </div>
+                    <div style="font-size:11.5px; color:#64748b; margin-top:4px;">
+                        🕒 ${escapeRollbackHtml(dt)} · <b>${Number(cp.totalDocs || 0)}</b> ${ebT('total records', 'کل ریکارڈز')}
+                        (📦 ${Number(c.stock || 0)} · 👥 ${Number(c.customers || 0)} · 🧾 ${Number(c.bills || 0)} · 🚚 ${Number(c.orders || 0)})
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn" data-rb-restore="${escapeRollbackHtml(cp.id)}" style="background:#059669; color:#ffffff; border:none; padding:7px 12px; font-size:12px; font-weight:800; border-radius:8px; cursor:pointer;">
+                        <i class="fas fa-rotate-left"></i> ${ebT('1-Click Rollback', '1-کلک رول بیک')}
+                    </button>
+                    <button type="button" class="btn" data-rb-download="${escapeRollbackHtml(cp.id)}" style="background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; padding:7px 10px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer;" title="${ebT('Download JSON Backup', 'JSON بیک اپ ڈاؤن لوڈ کریں')}">
+                        <i class="fas fa-download"></i> .JSON
+                    </button>
+                    <button type="button" class="btn" data-rb-delete="${escapeRollbackHtml(cp.id)}" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:7px 10px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer;" title="${ebT('Delete Local Checkpoint', 'لوکل چیک پوائنٹ حذف کریں')}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function handleRollbackToCheckpoint(checkpointId) {
+    const list = await listRollbackCheckpoints(getRollbackScopeKey());
+    const cp = list.find(item => item.id === checkpointId);
+    if (!cp || !cp.payload || !cp.payload.data) {
+        Swal.fire(ebT('Checkpoint Missing', 'چیک پوائنٹ نہیں ملا'), ebT('Could not load this local checkpoint.', 'یہ لوکل چیک پوائنٹ لوڈ نہیں ہو سکا۔'), 'error');
+        return;
+    }
+
+    const dt = cp.createdAt ? new Date(cp.createdAt).toLocaleString() : '';
+    const ask = await Swal.fire({
+        title: `⏪ ${ebT('Confirm 1-Click Rollback?', '1-کلک رول بیک کی تصدیق کریں؟')}`,
+        html: `
+            <div style="text-align:left; font-size:13px; line-height:1.55;">
+                <p><b>${ebMix('Restore Checkpoint:', 'چیک پوائنٹ بحال کریں:')}</b> <span style="color:#0284c7;">${escapeRollbackHtml(cp.label)}</span></p>
+                <p><b>${ebMix('Saved On:', 'محفوظ وقت:')}</b> ${escapeRollbackHtml(dt)} · <b>${Number(cp.totalDocs || 0)}</b> ${ebT('records', 'ریکارڈز')}</p>
+                <p style="margin-top:8px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:8px 10px; border-radius:8px; font-size:12px;">
+                    🧹 ${ebMix('This uses <b>Clean Rollback</b> on the active category workspace — any bad/duplicate merged rows added after this checkpoint will be cleanly removed and exact original data restored.', 'یہ ایکٹیو کیٹیگری پر <b>کلین رول بیک</b> کرے گا — اس چیک پوائنٹ کے بعد مرج ہونے والا خراب یا ڈپلیکیٹ ڈیٹا صاف ہو کر اصل ڈیٹا بحال ہو جائے گا۔')}
+                </p>
+                <p style="font-size:12px; color:#059669; margin-top:6px;">
+                    🛡️ ${ebMix('Your current state will also be auto-saved first so even this rollback can be reversed.', 'موجودہ ڈیٹا بھی پہلے خودکار محفوظ ہو جائے گا تاکہ یہ رول بیک بھی واپس ہو سکے۔')}
+                </p>
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#059669',
+        confirmButtonText: `⏪ ${ebT('Yes, Rollback Now', 'ہاں، ابھی رول بیک کریں')}`,
+        cancelButtonText: ebT('Cancel', 'منسوخ')
+    });
+
+    if (!ask.isConfirmed) return;
+    await executeRestore(cp.payload.data, 'clean', {
+        isRollback: true,
+        sourceLabel: `Rollback -> ${cp.label}`
+    });
+}
+
+async function downloadRollbackCheckpoint(checkpointId) {
+    const list = await listRollbackCheckpoints(getRollbackScopeKey());
+    const cp = list.find(item => item.id === checkpointId);
+    if (!cp || !cp.payload) return;
+    const jsonStr = JSON.stringify(cp.payload, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateTag = new Date(cp.createdAtMs || Date.now()).toISOString().split('T')[0];
+    a.href = url;
+    a.download = `NHPOS_Checkpoint_${myAgencyId}_${getActiveBackupCategory()}_${dateTag}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function executeRestore(data, mode, options = {}) {
+    const opts = options && typeof options === 'object' ? options : {};
     Swal.fire({
-        title: ebT('Restoring Data...', 'ڈیٹا ریسٹور ہو رہا ہے...'),
-        html: ebMix('Writing records to cloud database in safe batches...', 'محفوظ بیچز میں ریکارڈز کلاؤڈ ڈیٹابیس میں محفوظ کیے جا رہے ہیں...'),
+        title: opts.isRollback ? ebT('Rolling Back Data...', 'ڈیٹا رول بیک ہو رہا ہے...') : ebT('Restoring Data...', 'ڈیٹا ریسٹور ہو رہا ہے...'),
+        html: ebMix('Saving automatic local safety checkpoint & writing records in safe batches...', 'خودکار لوکل سیفٹی چیک پوائنٹ محفوظ کر کے ریکارڈز کلاؤڈ ڈیٹابیس میں لکھے جا رہے ہیں...'),
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading()
     });
 
     try {
+        // Automatic Pre-Restore / Pre-Merge Safety Checkpoint (Local IndexedDB · 0 KB Cloud)
+        if (!opts.skipAutoCheckpoint) {
+            const cpReason = opts.isRollback
+                ? `Before ${opts.sourceLabel || 'Rollback'}`
+                : `Before ${mode === 'clean' ? 'Clean Overwrite' : 'Merge'}: ${opts.sourceLabel || 'Data Import'}`;
+            await saveRollbackCheckpoint(cpReason);
+        }
+
         const activeCat = getActiveBackupCategory();
         async function clearCollection(collectionName) {
             const snap = await db.collection(collectionName).where('agencyId', '==', myAgencyId).get();
@@ -1707,13 +1951,18 @@ async function executeRestore(data, mode) {
             }
         }
 
-        // Reload fresh counts
+        // Reload fresh counts & refresh checkpoint list
         await loadStatsCounts();
+        await renderRollbackCheckpoints();
 
         Swal.fire({
             icon: 'success',
-            title: `🎉 ${ebT('Restore / Import Completed!', 'ریسٹور / امپورٹ مکمل ہو گیا!')}`,
-            text: ebT('All records have been successfully imported into the active category.', 'تمام ریکارڈز کامیابی سے ایکٹیو کیٹیگری میں امپورٹ ہو گئے ہیں۔'),
+            title: opts.isRollback
+                ? `⏪ ${ebT('Rollback Completed!', 'رول بیک مکمل ہو گیا!')}`
+                : `🎉 ${ebT('Restore / Import Completed!', 'ریسٹور / امپورٹ مکمل ہو گیا!')}`,
+            text: opts.isRollback
+                ? ebT('Your workspace has been cleanly rolled back to the selected safety checkpoint.', 'آپ کا ورک اسپیس منتخب سیفٹی چیک پوائنٹ پر کامیابی سے بحال ہو گیا ہے۔')
+                : ebT('All records have been imported. A pre-import safety checkpoint was saved locally if you ever need to undo.', 'تمام ریکارڈز امپورٹ ہو گئے ہیں۔ اگر واپس کرنا ہو تو امپورٹ سے پہلے کا سیفٹی چیک پوائنٹ لوکل محفوظ ہے۔'),
             confirmButtonText: ebT('OK', 'ٹھیک ہے')
         });
 
@@ -2126,6 +2375,47 @@ if (bLogout) {
     });
 }
 
+// Bind Rollback Checkpoint buttons
+if (typeof document !== 'undefined') {
+    document.getElementById('btnCreateManualCheckpoint')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btnCreateManualCheckpoint');
+        if (btn) btn.disabled = true;
+        try {
+            const cp = await saveRollbackCheckpoint('Manual Safety Checkpoint');
+            if (cp) {
+                Swal.fire({
+                    icon: 'success',
+                    title: `✅ ${ebT('Checkpoint Saved Locally!', 'چیک پوائنٹ لوکل محفوظ ہو گیا!')}`,
+                    text: ebT(`${cp.totalDocs} records saved to device IndexedDB (0 KB Firebase storage).`, `${cp.totalDocs} ریکارڈز ڈیوائس IndexedDB میں محفوظ ہو گئے (0 KB فائربیس اسٹوریج)۔`),
+                    timer: 2600,
+                    showConfirmButton: false
+                });
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    });
+
+    document.getElementById('rollbackCheckpointsList')?.addEventListener('click', async (ev) => {
+        const rbBtn = ev.target.closest('[data-rb-restore]');
+        if (rbBtn) {
+            await handleRollbackToCheckpoint(rbBtn.getAttribute('data-rb-restore'));
+            return;
+        }
+        const dlBtn = ev.target.closest('[data-rb-download]');
+        if (dlBtn) {
+            await downloadRollbackCheckpoint(dlBtn.getAttribute('data-rb-download'));
+            return;
+        }
+        const delBtn = ev.target.closest('[data-rb-delete]');
+        if (delBtn) {
+            const id = delBtn.getAttribute('data-rb-delete');
+            await deleteRollbackCheckpoint(id);
+            await renderRollbackCheckpoints();
+        }
+    });
+}
+
 // ============================================
 // 🔄 LIVE BILINGUAL INIT & SIDEBAR EVENT SYNC
 // ============================================
@@ -2140,6 +2430,7 @@ if (typeof window !== 'undefined' && !window.__ebBackupLangBound) {
         ebApplyBilingualDom(document);
         ebRefreshStaticSelects();
         updateBackupStatusUI();
+        renderRollbackCheckpoints();
         if (lastStudioParsedPayload) {
             renderSQLStudioPreview(lastStudioParsedPayload);
         } else {

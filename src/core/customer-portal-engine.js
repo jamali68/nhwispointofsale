@@ -340,23 +340,83 @@ export function buildPublicShopCatalog(agency, stockItems = [], options = {}) {
 }
 
 /**
+ * Extract a Google Drive file ID from common share/view/open/uc/thumbnail/lh3 URLs.
+ * @param {unknown} rawUrl
+ * @returns {string}
+ */
+export function extractGoogleDriveFileId(rawUrl) {
+  const str = String(rawUrl || '').trim();
+  if (!str) return '';
+  if (!/^https?:\/\//i.test(str)) return '';
+
+  // Reject unsafe chars immediately
+  if (/[\s<>"]/.test(str)) return '';
+
+  const patterns = [
+    /^https?:\/\/(?:drive|docs)\.google\.com\/file\/d\/([A-Za-z0-9_-]{15,80})(?:[/?#]|$)/i,
+    /^https?:\/\/(?:drive|docs)\.google\.com\/(?:open|uc|thumbnail|viewer)\?(?:[^#]*&)?id=([A-Za-z0-9_-]{15,80})(?:[&#]|$)/i,
+    /^https?:\/\/lh\d\.googleusercontent\.com\/d\/([A-Za-z0-9_-]{15,80})(?:=[A-Za-z0-9_-]+|[/?#]|$)/i,
+    /^https?:\/\/drive\.usercontent\.google\.com\/(?:download|uc)\?(?:[^#]*&)?id=([A-Za-z0-9_-]{15,80})(?:[&#]|$)/i
+  ];
+
+  for (const rx of patterns) {
+    const m = str.match(rx);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
+
+/**
+ * Normalize an external image URL, auto-converting Google Drive share links into
+ * reliable HD direct image URLs (with thumbnail fallback) that consume 0 KB of Firebase Storage.
+ * Strictly blocks javascript:, data:text/html, and data:image/svg+xml XSS vectors.
+ * @param {unknown} rawUrl
+ * @param {{ width?: number }} [options]
+ * @returns {{ url: string, fallbackUrl: string, isGoogleDrive: boolean, fileId: string }}
+ */
+export function normalizeExternalImageUrl(rawUrl, options = {}) {
+  const str = String(rawUrl || '').trim();
+  if (!str) {
+    return { url: '', fallbackUrl: '', isGoogleDrive: false, fileId: '' };
+  }
+
+  const rawWidth = Number(options && options.width);
+  const width = Number.isFinite(rawWidth) ? Math.max(200, Math.min(2000, Math.round(rawWidth))) : 1000;
+
+  const driveId = extractGoogleDriveFileId(str);
+  if (driveId) {
+    return {
+      url: `https://lh3.googleusercontent.com/d/${driveId}=w${width}`,
+      fallbackUrl: `https://drive.google.com/thumbnail?id=${driveId}&sz=w${width}`,
+      isGoogleDrive: true,
+      fileId: driveId
+    };
+  }
+
+  if (/^https?:\/\/[^\s<>"]+$/i.test(str)) {
+    return { url: str.slice(0, 600), fallbackUrl: '', isGoogleDrive: false, fileId: '' };
+  }
+  if (/^\/[a-zA-Z0-9/_\-.]+$/.test(str)) {
+    return { url: str.slice(0, 260), fallbackUrl: '', isGoogleDrive: false, fileId: '' };
+  }
+  if (
+    str.length <= MAX_INLINE_IMAGE_DATA_URL_CHARS &&
+    /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(str)
+  ) {
+    return { url: str, fallbackUrl: '', isGoogleDrive: false, fileId: '' };
+  }
+  return { url: '', fallbackUrl: '', isGoogleDrive: false, fileId: '' };
+}
+
+/**
  * Only allow https/http/relative image paths or safe compressed raster data URLs (webp/jpeg/png).
+ * Automatically converts Google Drive share links into direct HD image URLs.
  * Strictly blocks javascript:, data:text/html, and data:image/svg+xml XSS vectors.
  * @param {unknown} rawUrl
  * @returns {string}
  */
 export function sanitizeSafeImageUrl(rawUrl) {
-  const str = String(rawUrl || '').trim();
-  if (!str) return '';
-  if (/^https?:\/\/[^\s<>"]+$/i.test(str)) return str.slice(0, 600);
-  if (/^\/[a-zA-Z0-9/_\-.]+$/.test(str)) return str.slice(0, 260);
-  if (
-    str.length <= MAX_INLINE_IMAGE_DATA_URL_CHARS &&
-    /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(str)
-  ) {
-    return str;
-  }
-  return '';
+  return normalizeExternalImageUrl(rawUrl).url;
 }
 
 /**
@@ -1075,6 +1135,101 @@ export function buildWhatsAppShareUrl(phone, message) {
     return `https://wa.me/${parsed.canonical}?text=${encodedMsg}`;
   }
   return `https://wa.me/?text=${encodedMsg}`;
+}
+
+/**
+ * Build a compact, zero-cost-leak Catalog Rollback Snapshot stored locally in browser
+ * (0 KB Firebase Storage / 0 Firestore reads). Preserves storefront prices, photo URLs,
+ * featured/hidden flags, descriptions, and shop portal settings so Shop Admin can undo
+ * accidental bulk edits or bad merges in 1 click.
+ * @param {object} params
+ * @returns {object}
+ */
+export function buildCatalogRollbackSnapshot(params = {}) {
+  const src = params && typeof params === 'object' ? params : {};
+  const nowIso = src.nowIso || new Date().toISOString();
+  const agencyId = sanitizeText(src.agencyId || '', 120);
+  const reason = sanitizeText(src.reason || 'Catalog Update', 120) || 'Catalog Update';
+  const rawItems = Array.isArray(src.stockItems) ? src.stockItems : [];
+  const rawCfg = src.portalConfig && typeof src.portalConfig === 'object' ? src.portalConfig : {};
+
+  const items = [];
+  for (const it of rawItems) {
+    if (!it || typeof it !== 'object') continue;
+    const id = sanitizeText(it.id || it._id || '', 120);
+    if (!id) continue;
+
+    // Keep external/Drive URLs; skip huge inline base64 blobs (>2 KB) to keep localStorage ultra-light
+    const rawImg = sanitizeSafeImageUrl(it.imageUrl || it.photoUrl || '');
+    const safeImg = rawImg.startsWith('data:') && rawImg.length > 2048 ? '' : rawImg;
+
+    items.push({
+      id,
+      name: sanitizeText(it.name || it.itemName || it.productName || 'Item', 140),
+      sku: sanitizeText(it.sku || it.code || it.barcode || '', 64),
+      category: sanitizeText(it.category || it.group || 'General', 80) || 'General',
+      unit: sanitizeText(it.unit || it.uom || 'Pcs', 24) || 'Pcs',
+      salePrice: roundMoney(it.portalPrice ?? it.salePrice ?? it.retailPrice ?? it.price ?? it.rate ?? 0),
+      mrp: roundMoney(it.mrp ?? it.listPrice ?? 0),
+      qty: roundMoney(it.qty ?? it.quantity ?? it.stock ?? 0),
+      imageUrl: safeImg,
+      imageMediaId: sanitizeText(it.imageMediaId || '', 120),
+      portalHidden: it.portalHidden === true,
+      portalFeatured: it.portalFeatured === true,
+      portalDescription: sanitizeText(it.portalDescription || it.description || '', 300)
+    });
+  }
+
+  const rawLogo = sanitizeSafeImageUrl(rawCfg.shopLogoUrl || '');
+  const safeLogo = rawLogo.startsWith('data:') && rawLogo.length > 2048 ? '' : rawLogo;
+
+  const portalConfig = {
+    shopName: sanitizeText(rawCfg.shopName || '', 120),
+    shopPhone: sanitizeText(rawCfg.shopPhone || '', 32),
+    shopAddress: sanitizeText(rawCfg.shopAddress || '', 240),
+    shopLogoUrl: safeLogo,
+    currency: sanitizeText(rawCfg.currency || 'Rs', 12) || 'Rs',
+    welcomeMessage: sanitizeText(rawCfg.welcomeMessage || '', 260),
+    announcementBanner: sanitizeText(rawCfg.announcementBanner || '', 240),
+    defaultViewMode: normalizeViewMode(rawCfg.defaultViewMode || 'grid'),
+    allowGuestBrowse: rawCfg.allowGuestBrowse !== false,
+    showStockQty: rawCfg.showStockQty === true,
+    allowOutOfStockOrders: rawCfg.allowOutOfStockOrders === true,
+    minOrderAmount: Math.max(0, roundMoney(rawCfg.minOrderAmount || 0)),
+    deliveryNote: sanitizeText(rawCfg.deliveryNote || '', 200)
+  };
+
+  const snapId = sanitizeText(src.id || '', 80) || `cat_snap_${Date.parse(nowIso) || Date.now()}_${items.length}`;
+
+  return {
+    id: snapId,
+    agencyId,
+    reason,
+    createdAt: nowIso,
+    orderingEnabled: src.orderingEnabled === true,
+    itemCount: items.length,
+    portalConfig,
+    items
+  };
+}
+
+/**
+ * Immutable ring-buffer helper for keeping the newest N rollback snapshots (default 5).
+ * Dedupes by snapshot ID and preserves newest-first order.
+ * @param {Array<object>} existingList
+ * @param {object} newSnapshot
+ * @param {number} [maxItems=5]
+ * @returns {Array<object>}
+ */
+export function pushSnapshotRingBuffer(existingList = [], newSnapshot = null, maxItems = 5) {
+  const cap = Number.isFinite(Number(maxItems)) ? Math.max(1, Math.min(20, Math.round(Number(maxItems)))) : 5;
+  const current = Array.isArray(existingList) ? existingList.filter((x) => x && typeof x === 'object') : [];
+  if (!newSnapshot || typeof newSnapshot !== 'object') {
+    return current.slice(0, cap);
+  }
+  const newId = String(newSnapshot.id || '');
+  const filtered = newId ? current.filter((item) => String(item.id || '') !== newId) : current.slice();
+  return [newSnapshot, ...filtered].slice(0, cap);
 }
 
 export {

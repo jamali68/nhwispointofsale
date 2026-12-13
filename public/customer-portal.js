@@ -37,6 +37,9 @@
     currentUser: null,
     userDoc: null,
     customerDoc: null,
+    staffPreviewUser: null,
+    isAuthSubmitting: false,
+    pendingAvatarUrl: null,
     myOrders: [],
     myBills: [],
     activeNav: 'shop',
@@ -421,7 +424,64 @@
     container.classList.add('mode-' + state.viewMode);
   }
 
+  function buildStorefrontImgHtml(rawUrl, altText, extraAttrs) {
+    const norm = Engine.normalizeExternalImageUrl(rawUrl);
+    if (!norm.url) return '';
+    const fbAttr = norm.fallbackUrl ? ' data-fallback-src="' + escapeHtml(norm.fallbackUrl) + '"' : '';
+    const extra = extraAttrs ? ' ' + extraAttrs : '';
+    return '<img src="' + escapeHtml(norm.url) + '" alt="' + escapeHtml(altText || 'Image') + '" referrerpolicy="no-referrer"' + fbAttr + extra + ' />';
+  }
+
+  function getInitials(nameStr) {
+    const clean = String(nameStr || '').trim();
+    if (!clean) return 'CU';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return clean.slice(0, 2).toUpperCase();
+  }
+
+  function renderAvatarIntoElement(el, avatarUrl, nameStr) {
+    if (!el) return;
+    const norm = Engine.normalizeExternalImageUrl(avatarUrl);
+    if (norm.url) {
+      el.innerHTML = buildStorefrontImgHtml(norm.url, nameStr || 'Profile Avatar', '');
+    } else {
+      el.textContent = getInitials(nameStr);
+    }
+  }
+
+  function renderAuthHeaderBadge() {
+    const authBtn = $('btnOpenAuthModal');
+    const isCustomerLoggedIn = Boolean(state.currentUser && state.customerDoc);
+    const isStaffPreview = Boolean(state.currentUser && !state.customerDoc && state.staffPreviewUser);
+
+    document.body.classList.toggle('sf-is-logged-in', isCustomerLoggedIn || isStaffPreview);
+    if (!authBtn) return;
+
+    if (isCustomerLoggedIn) {
+      const custName = state.customerDoc.name || (state.userDoc && state.userDoc.name) || 'My Profile';
+      const avUrl = state.customerDoc.avatarUrl || (state.userDoc && state.userDoc.avatarUrl) || '';
+      const avNorm = Engine.normalizeExternalImageUrl(avUrl);
+      const miniAv = avNorm.url
+        ? '<span class="sf-mini-avatar">' + buildStorefrontImgHtml(avNorm.url, custName, '') + '</span>'
+        : '<span class="sf-mini-avatar">' + escapeHtml(getInitials(custName)) + '</span>';
+      authBtn.className = 'sf-account-pill';
+      authBtn.innerHTML = miniAv + '<span>' + escapeHtml(custName) + '</span><span class="sf-online-dot" title="Logged in"></span>';
+      authBtn.title = 'Open My Profile';
+    } else if (isStaffPreview) {
+      const stName = state.staffPreviewUser.name || 'Shop Admin';
+      authBtn.className = 'sf-account-pill';
+      authBtn.innerHTML = '<span class="sf-mini-avatar">' + escapeHtml(getInitials(stName)) + '</span><span>' + escapeHtml(stName) + ' (Admin)</span><span class="sf-online-dot"></span>';
+      authBtn.title = 'Open Admin Preview Profile';
+    } else {
+      authBtn.className = 'sf-btn sf-btn-sm sf-btn-primary';
+      authBtn.innerHTML = '<i class="fas fa-user"></i> Login / Sign Up';
+      authBtn.title = 'Login or Create Shop Account';
+    }
+  }
+
   function renderShopHeader() {
+    renderAuthHeaderBadge();
     if (!state.catalog) return;
     const shopName = state.catalog.shopName || 'Online Store';
     const cfg = getConfig();
@@ -432,7 +492,7 @@
     $('signupShopLabel').textContent = shopName;
 
     $('sfBrandMark').innerHTML = cfg.shopLogoUrl
-      ? '<img src="' + escapeHtml(cfg.shopLogoUrl) + '" alt="' + escapeHtml(shopName) + '" referrerpolicy="no-referrer" />'
+      ? buildStorefrontImgHtml(cfg.shopLogoUrl, shopName, '')
       : escapeHtml(shopName.slice(0, 2).toUpperCase());
 
     const metaParts = [];
@@ -462,16 +522,6 @@
       banner.className = 'sf-alert-banner warning visible';
     } else {
       banner.className = 'sf-alert-banner';
-    }
-
-    // Account button state
-    const authBtn = $('btnOpenAuthModal');
-    if (state.currentUser && state.customerDoc) {
-      authBtn.className = 'sf-btn sf-btn-sm';
-      authBtn.innerHTML = '<i class="fas fa-user-check"></i> ' + escapeHtml(state.customerDoc.name || 'My Account');
-    } else {
-      authBtn.className = 'sf-btn sf-btn-sm sf-btn-primary';
-      authBtn.innerHTML = '<i class="fas fa-user"></i> Login / Sign Up';
     }
   }
 
@@ -535,7 +585,7 @@
     // LAYOUT 2: COMPACT LIST VIEW
     if (mode === 'list') {
       const thumbHtml = imgSrc
-        ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + name + '" referrerpolicy="no-referrer" loading="lazy" />'
+        ? buildStorefrontImgHtml(imgSrc, it.name, 'loading="lazy"')
         : '<i class="fas fa-box-open" style="font-size:18px; opacity:0.5;"></i>';
 
       return '<div class="sf-list-row">' +
@@ -563,7 +613,7 @@
 
     // LAYOUT 1 (GRID) & LAYOUT 3 (HD SHOWCASE CATALOG)
     const mediaHtml = imgSrc
-      ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + name + '" referrerpolicy="no-referrer" loading="lazy" />'
+      ? buildStorefrontImgHtml(imgSrc, it.name, 'loading="lazy"')
       : '<div class="sf-media-fallback"><i class="fas fa-box-open" style="font-size:26px; opacity:0.45;"></i><span>' + name + '</span></div>';
 
     const wishBtnHtml = showWish
@@ -630,7 +680,7 @@
     $('qvBody').innerHTML =
       '<div style="width:100%; aspect-ratio:4/3; border-radius:10px; overflow:hidden; background:var(--sf-muted); border:1px solid var(--sf-border); margin-bottom:14px; display:flex; align-items:center; justify-content:center;">' +
         (imgSrc
-          ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(item.name) + '" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;background:#fff;" />'
+          ? buildStorefrontImgHtml(imgSrc, item.name, 'style="width:100%;height:100%;object-fit:contain;background:#fff;"')
           : '<div class="sf-media-fallback"><i class="fas fa-box-open" style="font-size:34px; opacity:0.45;"></i><span>No product photo available</span></div>') +
       '</div>' +
       '<div class="sf-item-kicker" style="margin-bottom:6px;">' +
@@ -1023,29 +1073,157 @@
 
   function renderProfileView() {
     const guestBox = $('sfProfileGuestBox');
+    const staffBox = $('sfProfileStaffBox');
     const formCard = $('sfProfileFormCard');
-    if (!state.currentUser || !state.customerDoc) {
-      guestBox.style.display = 'block';
-      formCard.style.display = 'none';
+
+    if (state.currentUser && state.customerDoc) {
+      guestBox.style.display = 'none';
+      if (staffBox) staffBox.style.display = 'none';
+      formCard.style.display = 'block';
+
+      const c = state.customerDoc;
+      const displayName = c.name || (state.userDoc && state.userDoc.name) || 'Shop Customer';
+      const activeAvatar = state.pendingAvatarUrl !== null ? state.pendingAvatarUrl : (c.avatarUrl || '');
+
+      if ($('sfProfileDisplayName')) $('sfProfileDisplayName').textContent = displayName;
+      renderAvatarIntoElement($('profAvatarPreview'), activeAvatar, displayName);
+      if ($('profAvatarUrl')) {
+        $('profAvatarUrl').value = activeAvatar && activeAvatar.startsWith('http') ? activeAvatar : '';
+      }
+
+      // Update Quick Avatar Preset buttons with customer's initials
+      const init = getInitials(displayName);
+      document.querySelectorAll('#sfAvatarPresets .sf-avatar-preset-btn').forEach(function (b) {
+        b.textContent = init;
+      });
+
+      $('sfProfileMetaLine').textContent =
+        'Linked to ' + ((state.catalog && state.catalog.shopName) || 'Shop') +
+        (c.portalLoginId ? ' · Login: ' + c.portalLoginId : (c.phone ? ' · ' + c.phone : ''));
+
+      if ($('sfProfStatOrders')) $('sfProfStatOrders').textContent = String((state.myOrders || []).length);
+      if ($('sfProfStatWishlist')) $('sfProfStatWishlist').textContent = String((state.wishlist || []).length);
+      if ($('sfProfStatKhata')) {
+        const bal = Engine.roundMoney(c.balance || 0);
+        $('sfProfStatKhata').textContent = formatMoney(Math.abs(bal)) + (bal > 0 ? ' Due' : (bal < 0 ? ' Adv' : ''));
+      }
+
+      $('profName').value = c.name || '';
+      $('profPhone').value = c.phone || c.mobile || '';
+      $('profEmail').value = c.email || '';
+      $('profCity').value = c.city || '';
+      $('profAddress').value = c.address || '';
+      $('profDeliveryNote').value = c.deliveryInstructions || '';
+      $('profPreferredView').value = Engine.normalizeViewMode(c.preferredViewMode || state.viewMode);
+
+      const editable = getConfig().profileEditEnabled !== false;
+      $('btnSaveProfile').style.display = editable ? 'inline-flex' : 'none';
       return;
     }
-    guestBox.style.display = 'none';
-    formCard.style.display = 'block';
 
-    const c = state.customerDoc;
-    $('sfProfileMetaLine').textContent =
-      'Linked to ' + ((state.catalog && state.catalog.shopName) || 'Shop') +
-      (c.portalLoginId ? ' · Login: ' + c.portalLoginId : '');
-    $('profName').value = c.name || '';
-    $('profPhone').value = c.phone || c.mobile || '';
-    $('profEmail').value = c.email || '';
-    $('profCity').value = c.city || '';
-    $('profAddress').value = c.address || '';
-    $('profDeliveryNote').value = c.deliveryInstructions || '';
-    $('profPreferredView').value = Engine.normalizeViewMode(c.preferredViewMode || state.viewMode);
+    if (state.currentUser && state.staffPreviewUser) {
+      guestBox.style.display = 'none';
+      formCard.style.display = 'none';
+      if (staffBox) {
+        staffBox.style.display = 'block';
+        const stName = state.staffPreviewUser.name || 'Shop Admin';
+        const stRole = String(state.staffPreviewUser.role || 'owner').toUpperCase();
+        if ($('sfStaffDisplayName')) $('sfStaffDisplayName').textContent = stName;
+        if ($('sfStaffRoleLabel')) $('sfStaffRoleLabel').textContent = 'Logged In · ' + stRole + ' Preview';
+        if ($('sfStaffEmailLabel')) $('sfStaffEmailLabel').textContent = state.staffPreviewUser.email || state.currentUser.email || '';
+        renderAvatarIntoElement($('sfStaffAvatarBox'), state.staffPreviewUser.avatarUrl || '', stName);
+      }
+      return;
+    }
 
-    const editable = getConfig().profileEditEnabled !== false;
-    $('btnSaveProfile').style.display = editable ? 'inline-flex' : 'none';
+    guestBox.style.display = 'block';
+    if (staffBox) staffBox.style.display = 'none';
+    formCard.style.display = 'none';
+  }
+
+  function generatePresetAvatarDataUrl(colorHex, initials) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = colorHex || '#059669';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.beginPath();
+      ctx.arc(130, 28, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(initials || 'CU', 80, 84);
+      return canvas.toDataURL('image/png');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function compressAvatarFileToDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Could not read image file.')); };
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onerror = function () { reject(new Error('Invalid image file.')); };
+        img.onload = function () {
+          const size = 220;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          let dataUrl = canvas.toDataURL('image/webp', 0.82);
+          if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+            dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          }
+          resolve(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function persistCustomerAvatarInstant(newAvatarUrl, successLabel) {
+    if (!state.customerDoc || !state.customerDoc.id) return;
+    const safeAvatar = newAvatarUrl ? Engine.sanitizeSafeImageUrl(newAvatarUrl) : '';
+    if (newAvatarUrl && !safeAvatar) {
+      if ($('profAvatarHint')) {
+        $('profAvatarHint').style.color = '#dc2626';
+        $('profAvatarHint').textContent = 'Invalid image link. Please paste a valid Google Drive or HTTPS image URL.';
+      }
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    await db.collection('customers').doc(state.customerDoc.id).update({
+      avatarUrl: safeAvatar,
+      updatedAt: nowIso
+    });
+    if (state.currentUser && state.currentUser.uid) {
+      db.collection('users').doc(state.currentUser.uid).set({
+        avatarUrl: safeAvatar,
+        updatedAt: nowIso
+      }, { merge: true }).catch(function () {});
+    }
+    state.customerDoc.avatarUrl = safeAvatar;
+    if (state.userDoc) state.userDoc.avatarUrl = safeAvatar;
+    state.pendingAvatarUrl = null;
+    renderAuthHeaderBadge();
+    renderProfileView();
+    if ($('profAvatarHint')) {
+      $('profAvatarHint').style.color = '#059669';
+      $('profAvatarHint').textContent = successLabel || 'Profile avatar updated!';
+    }
+    showToast(successLabel || 'Profile avatar updated!');
   }
 
   // --------------------------------------------------------------------------
@@ -1213,6 +1391,7 @@
     ev.preventDefault();
     const btn = $('btnSubmitLogin');
     btn.disabled = true;
+    state.isAuthSubmitting = true;
 
     try {
       const rawId = $('loginIdentifier').value.trim();
@@ -1223,9 +1402,12 @@
         throw new Error('Please open your specific shop link before signing in with a mobile number.');
       }
 
-      await auth.signInWithEmailAndPassword(resolved.authEmail, password);
+      const cred = await auth.signInWithEmailAndPassword(resolved.authEmail, password);
+      state.currentUser = cred.user;
+      await loadLoggedInCustomerData(cred.user);
       closeModal('sfAuthModal');
-      showToast('Signed in successfully');
+      const welcomeName = (state.customerDoc && state.customerDoc.name) || (state.staffPreviewUser && state.staffPreviewUser.name) || '';
+      showToast(welcomeName ? 'Welcome back, ' + welcomeName + '!' : 'Signed in successfully');
     } catch (err) {
       let msg = err.message || 'Invalid credentials.';
       if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found')) {
@@ -1233,6 +1415,7 @@
       }
       Swal.fire('Sign In Failed', msg, 'error');
     } finally {
+      state.isAuthSubmitting = false;
       btn.disabled = false;
     }
   }
@@ -1250,6 +1433,7 @@
 
     const btn = $('btnSubmitSignup');
     btn.disabled = true;
+    state.isAuthSubmitting = true;
 
     try {
       const name = Engine.sanitizeText($('signupName').value, 100);
@@ -1326,7 +1510,7 @@
         await custRef.set(customerPayload);
       }
 
-      await db.collection('users').doc(uid).set({
+      const userPayload = {
         uid: uid,
         name: name,
         email: resolved.authEmail,
@@ -1338,7 +1522,15 @@
         status: 'active',
         createdBy: 'self_signup',
         createdAt: nowIso
-      });
+      };
+      await db.collection('users').doc(uid).set(userPayload);
+
+      // Immediately hydrate in-memory session & reload full customer ledger (eliminates onAuthStateChanged race)
+      state.currentUser = cred.user;
+      state.userDoc = userPayload;
+      state.customerDoc = Object.assign({ id: custRef.id, balance: matchedCust ? (matchedCust.balance || 0) : 0 }, customerPayload);
+      state.staffPreviewUser = null;
+      await loadLoggedInCustomerData(cred.user);
 
       closeModal('sfAuthModal');
       showToast('Welcome ' + name + '! Your account is active and ready to order.');
@@ -1349,79 +1541,165 @@
       }
       Swal.fire('Sign Up Error', msg, 'error');
     } finally {
+      state.isAuthSubmitting = false;
       btn.disabled = false;
     }
   }
 
   async function loadLoggedInCustomerData(user) {
-    const uSnap = await db.collection('users').doc(user.uid).get();
-    if (!uSnap.exists) return;
-    const uData = uSnap.data() || {};
-    state.userDoc = uData;
+    if (!user || !user.uid) return;
+    try {
+      let uSnap = await db.collection('users').doc(user.uid).get();
+      // Retry once briefly if user doc write is still propagating
+      if (!uSnap.exists) {
+        await new Promise(function (resolve) { setTimeout(resolve, 650); });
+        uSnap = await db.collection('users').doc(user.uid).get();
+      }
 
-    if (String(uData.role || '').toLowerCase() !== 'customer') {
-      // Shop admin previewing their own storefront — keep browsing cleanly as guest preview
-      state.customerDoc = null;
-      return;
-    }
+      let uData = uSnap.exists ? (uSnap.data() || {}) : null;
 
-    // Ensure catalog matches the customer's linked shop
-    if (uData.agencyId && uData.agencyId !== state.agencyId) {
-      await loadPublicShopCatalog(uData.agencyId);
-    }
+      // Auto-recover if a customer authenticated via portal but their users doc wasn't found yet
+      if (!uData) {
+        const lookupByUid = await db.collection('customers').where('portalUid', '==', user.uid).limit(1).get().catch(function () { return null; });
+        if (lookupByUid && !lookupByUid.empty) {
+          const foundDoc = lookupByUid.docs[0];
+          const foundData = foundDoc.data() || {};
+          uData = {
+            uid: user.uid,
+            name: foundData.name || 'Customer',
+            phone: foundData.phone || '',
+            email: user.email || '',
+            role: 'customer',
+            agencyId: foundData.agencyId || state.agencyId,
+            customerId: foundDoc.id,
+            status: 'active'
+          };
+          db.collection('users').doc(user.uid).set(uData, { merge: true }).catch(function () {});
+        } else {
+          state.staffPreviewUser = {
+            uid: user.uid,
+            name: user.displayName || (user.email ? user.email.split('@')[0] : 'Account'),
+            email: user.email || '',
+            role: 'account'
+          };
+          state.customerDoc = null;
+          renderShopHeader();
+          renderProfileView();
+          return;
+        }
+      }
 
-    if (uData.customerId) {
-      const cSnap = await db.collection('customers').doc(uData.customerId).get();
-      if (cSnap.exists) {
-        state.customerDoc = Object.assign({ id: cSnap.id }, cSnap.data());
+      state.userDoc = uData;
+
+      if (String(uData.role || '').toLowerCase() !== 'customer') {
+        // Shop admin/staff previewing storefront — display clear Admin Preview state instead of "Login / Sign Up"
+        state.staffPreviewUser = uData;
+        state.customerDoc = null;
+        renderShopHeader();
+        renderProfileView();
+        return;
+      }
+
+      state.staffPreviewUser = null;
+
+      // Ensure catalog matches the customer's linked shop
+      if (uData.agencyId && uData.agencyId !== state.agencyId) {
+        await loadPublicShopCatalog(uData.agencyId);
+      }
+
+      // Resolve linked customer record (direct ID first, then portalUid fallback, then safe self-heal)
+      let resolvedCust = null;
+      if (uData.customerId) {
+        const cSnap = await db.collection('customers').doc(uData.customerId).get().catch(function () { return null; });
+        if (cSnap && cSnap.exists) {
+          resolvedCust = Object.assign({ id: cSnap.id }, cSnap.data());
+        }
+      }
+      if (!resolvedCust) {
+        const qSnap = await db.collection('customers').where('portalUid', '==', user.uid).limit(1).get().catch(function () { return null; });
+        if (qSnap && !qSnap.empty) {
+          const d0 = qSnap.docs[0];
+          resolvedCust = Object.assign({ id: d0.id }, d0.data());
+          db.collection('users').doc(user.uid).set({ customerId: d0.id }, { merge: true }).catch(function () {});
+        }
+      }
+      if (!resolvedCust && (uData.agencyId || state.agencyId)) {
+        const nowIso = new Date().toISOString();
+        const healRef = db.collection('customers').doc();
+        const healData = {
+          agencyId: uData.agencyId || state.agencyId,
+          name: uData.name || 'Shop Customer',
+          phone: uData.phone || '',
+          email: uData.contactEmail || (Engine.isSyntheticPortalEmail(user.email) ? '' : (user.email || '')),
+          address: '',
+          balance: 0,
+          portalEnabled: true,
+          portalStatus: 'active',
+          portalUid: user.uid,
+          portalLoginId: uData.phone || user.email || '',
+          portalAuthEmail: user.email || '',
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+        await healRef.set(healData).catch(function () {});
+        db.collection('users').doc(user.uid).set({ customerId: healRef.id }, { merge: true }).catch(function () {});
+        resolvedCust = Object.assign({ id: healRef.id }, healData);
+      }
+
+      if (resolvedCust) {
+        state.customerDoc = resolvedCust;
         const guestWish = loadGuestWishlist();
         const serverWish = Array.isArray(state.customerDoc.wishlist) ? state.customerDoc.wishlist : [];
         state.wishlist = Array.from(new Set(serverWish.concat(guestWish))).slice(0, 200);
       }
-    }
 
-    // Load this customer's own online orders & bills only
-    if (state.customerDoc && state.customerDoc.id) {
-      const [ordSnap, billSnap] = await Promise.all([
-        db.collection('customer_orders').where('customerId', '==', state.customerDoc.id).get().catch(function () { return null; }),
-        db.collection('bills').where('customerId', '==', state.customerDoc.id).get().catch(function () { return null; })
-      ]);
+      // Load this customer's own online orders & bills only
+      if (state.customerDoc && state.customerDoc.id) {
+        const [ordSnap, billSnap] = await Promise.all([
+          db.collection('customer_orders').where('customerId', '==', state.customerDoc.id).get().catch(function () { return null; }),
+          db.collection('bills').where('customerId', '==', state.customerDoc.id).get().catch(function () { return null; })
+        ]);
 
-      state.myOrders = [];
-      if (ordSnap && !ordSnap.empty) {
-        ordSnap.forEach(function (d) {
-          const data = d.data() || {};
-          if (!state.agencyId || data.agencyId === state.agencyId) {
-            state.myOrders.push(Object.assign({ id: d.id }, data));
-          }
+        state.myOrders = [];
+        if (ordSnap && !ordSnap.empty) {
+          ordSnap.forEach(function (d) {
+            const data = d.data() || {};
+            if (!state.agencyId || data.agencyId === state.agencyId) {
+              state.myOrders.push(Object.assign({ id: d.id }, data));
+            }
+          });
+        }
+        state.myOrders.sort(function (a, b) {
+          return Engine.parseFlexibleTimestampMs(b.createdAt) - Engine.parseFlexibleTimestampMs(a.createdAt);
         });
+
+        state.myBills = [];
+        if (billSnap && !billSnap.empty) {
+          billSnap.forEach(function (d) {
+            const data = d.data() || {};
+            if (!state.agencyId || data.agencyId === state.agencyId) {
+              state.myBills.push(Object.assign({ id: d.id }, data));
+            }
+          });
+        }
       }
-      state.myOrders.sort(function (a, b) {
-        return Engine.parseFlexibleTimestampMs(b.createdAt) - Engine.parseFlexibleTimestampMs(a.createdAt);
-      });
 
-      state.myBills = [];
-      if (billSnap && !billSnap.empty) {
-        billSnap.forEach(function (d) {
-          const data = d.data() || {};
-          if (!state.agencyId || data.agencyId === state.agencyId) {
-            state.myBills.push(Object.assign({ id: d.id }, data));
-          }
-        });
+      applyStorefrontConfig();
+      renderShopHeader();
+      renderProducts();
+      renderWishlistView();
+      renderOrdersView();
+      renderKhataPreview();
+      renderProfileView();
+
+      if (state.pendingCheckoutAfterAuth) {
+        state.pendingCheckoutAfterAuth = false;
+        openCartDrawer();
       }
-    }
-
-    applyStorefrontConfig();
-    renderShopHeader();
-    renderProducts();
-    renderWishlistView();
-    renderOrdersView();
-    renderKhataPreview();
-    renderProfileView();
-
-    if (state.pendingCheckoutAfterAuth) {
-      state.pendingCheckoutAfterAuth = false;
-      openCartDrawer();
+    } catch (err) {
+      console.error('Customer session load error:', err);
+      renderAuthHeaderBadge();
+      renderProfileView();
     }
   }
 
@@ -1465,7 +1743,7 @@
     });
 
     $('btnOpenAuthModal').addEventListener('click', function () {
-      if (state.currentUser && state.customerDoc) {
+      if (state.currentUser && (state.customerDoc || state.staffPreviewUser)) {
         switchNav('profile');
       } else {
         openAuthModal('login');
@@ -1685,7 +1963,7 @@
     $('sfLoginForm').addEventListener('submit', handleLoginSubmit);
     $('sfSignupForm').addEventListener('submit', handleSignupSubmit);
 
-    // Self-Service Customer Profile Save, Theme Toggle & Logout
+    // Self-Service Customer Profile Save, Avatar Editor, Change Password, Theme Toggle & Logout
     $('sfProfileForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!state.customerDoc || !state.customerDoc.id) return;
@@ -1704,6 +1982,14 @@
         safePatch.updatedAt = new Date().toISOString();
 
         await db.collection('customers').doc(state.customerDoc.id).update(safePatch);
+        if (state.currentUser && state.currentUser.uid) {
+          db.collection('users').doc(state.currentUser.uid).set({
+            name: safePatch.name || state.customerDoc.name || '',
+            phone: safePatch.phone || state.customerDoc.phone || '',
+            contactEmail: safePatch.email !== undefined ? safePatch.email : (state.customerDoc.email || ''),
+            updatedAt: safePatch.updatedAt
+          }, { merge: true }).catch(function () {});
+        }
         Object.assign(state.customerDoc, safePatch);
 
         if (getConfig().allowViewSwitch !== false && safePatch.preferredViewMode) {
@@ -1712,6 +1998,7 @@
         }
 
         renderShopHeader();
+        renderProfileView();
         renderProducts();
         showToast('Profile saved successfully');
       } catch (err) {
@@ -1721,7 +2008,126 @@
       }
     });
 
-    $('btnToggleCustomerTheme').addEventListener('click', function () {
+    // Profile Avatar Upload, Google Drive / HTTPS URL, Quick Presets & Remove
+    if ($('btnPickProfileAvatar') && $('profAvatarFileInput')) {
+      $('btnPickProfileAvatar').addEventListener('click', function () {
+        $('profAvatarFileInput').value = '';
+        $('profAvatarFileInput').click();
+      });
+      $('profAvatarFileInput').addEventListener('change', async function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          showToast('Updating avatar photo...');
+          const dataUrl = await compressAvatarFileToDataUrl(file);
+          await persistCustomerAvatarInstant(dataUrl, 'Profile photo saved!');
+        } catch (err) {
+          Swal.fire('Photo Error', (err && err.message) || 'Could not update avatar photo.', 'error');
+        }
+      });
+    }
+
+    if ($('btnApplyProfileAvatarUrl') && $('profAvatarUrl')) {
+      $('btnApplyProfileAvatarUrl').addEventListener('click', async function () {
+        const raw = $('profAvatarUrl').value.trim();
+        if (!raw) return;
+        const norm = Engine.normalizeExternalImageUrl(raw, { width: 400 });
+        if (!norm.url) {
+          if ($('profAvatarHint')) {
+            $('profAvatarHint').style.color = '#dc2626';
+            $('profAvatarHint').textContent = 'Please paste a valid Google Drive share link or HTTPS image URL.';
+          }
+          return;
+        }
+        try {
+          $('profAvatarUrl').value = norm.url;
+          await persistCustomerAvatarInstant(
+            norm.url,
+            norm.isGoogleDrive ? 'Google Drive avatar applied (0 KB storage)!' : 'Avatar link saved!'
+          );
+        } catch (err) {
+          Swal.fire('Avatar Error', (err && err.message) || 'Could not save avatar link.', 'error');
+        }
+      });
+    }
+
+    if ($('btnRemoveProfileAvatar')) {
+      $('btnRemoveProfileAvatar').addEventListener('click', async function () {
+        try {
+          await persistCustomerAvatarInstant('', 'Profile photo removed');
+        } catch (err) {
+          Swal.fire('Avatar Error', (err && err.message) || 'Could not remove avatar.', 'error');
+        }
+      });
+    }
+
+    if ($('sfAvatarPresets')) {
+      $('sfAvatarPresets').addEventListener('click', async function (ev) {
+        const btn = ev.target.closest('[data-avatar-color]');
+        if (!btn) return;
+        const color = btn.getAttribute('data-avatar-color');
+        const initials = getInitials((state.customerDoc && state.customerDoc.name) || 'CU');
+        const presetDataUrl = generatePresetAvatarDataUrl(color, initials);
+        if (presetDataUrl) {
+          try {
+            await persistCustomerAvatarInstant(presetDataUrl, 'Avatar style updated!');
+          } catch (err) {
+            Swal.fire('Avatar Error', (err && err.message) || 'Could not update avatar.', 'error');
+          }
+        }
+      });
+    }
+
+    // Change Customer Login Password (Re-authenticate + Update Password)
+    if ($('sfChangePasswordForm')) {
+      $('sfChangePasswordForm').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        if (!state.currentUser || !state.currentUser.email) return;
+        const currentPw = $('profCurrentPassword').value;
+        const newPw = $('profNewPassword').value;
+        const confirmPw = $('profConfirmPassword').value;
+
+        if (newPw.length < 6) {
+          Swal.fire('Weak Password', 'New password must be at least 6 characters long.', 'warning');
+          return;
+        }
+        if (newPw !== confirmPw) {
+          Swal.fire('Mismatch', 'New password and Confirm Password do not match.', 'warning');
+          return;
+        }
+        if (newPw === currentPw) {
+          Swal.fire('Same Password', 'Please choose a different new password.', 'info');
+          return;
+        }
+
+        const btn = $('btnChangeCustomerPassword');
+        btn.disabled = true;
+        try {
+          const cred = firebase.auth.EmailAuthProvider.credential(state.currentUser.email, currentPw);
+          await state.currentUser.reauthenticateWithCredential(cred);
+          await state.currentUser.updatePassword(newPw);
+          $('sfChangePasswordForm').reset();
+          Swal.fire({
+            icon: 'success',
+            title: 'Password Updated!',
+            text: 'Your login password has been changed successfully.',
+            confirmButtonColor: '#059669'
+          });
+        } catch (err) {
+          let msg = (err && err.message) || 'Could not change password.';
+          if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) {
+            msg = 'Your current password is incorrect. Please check and try again.';
+          } else if (err && err.code === 'auth/weak-password') {
+            msg = 'Please choose a stronger password (at least 6 characters).';
+          }
+          Swal.fire('Password Change Failed', msg, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    function toggleCustomerTheme() {
       const nextDark = !(
         document.body.classList.contains('dark-mode') ||
         document.body.classList.contains('dark-theme') ||
@@ -1738,13 +2144,20 @@
         localStorage.setItem('eb_theme_mode', nextDark ? 'dark' : 'light');
       } catch (_) {}
       showToast(nextDark ? 'Dark mode enabled' : 'Light mode enabled');
-    });
+    }
 
-    $('btnCustomerLogout').addEventListener('click', async function () {
+    $('btnToggleCustomerTheme').addEventListener('click', toggleCustomerTheme);
+    if ($('btnToggleStaffTheme')) {
+      $('btnToggleStaffTheme').addEventListener('click', toggleCustomerTheme);
+    }
+
+    async function performCustomerSignOut(openLoginAfter) {
       await auth.signOut();
       state.currentUser = null;
       state.userDoc = null;
       state.customerDoc = null;
+      state.staffPreviewUser = null;
+      state.pendingAvatarUrl = null;
       state.myOrders = [];
       state.myBills = [];
       state.wishlist = loadGuestWishlist();
@@ -1752,9 +2165,18 @@
       renderProfileView();
       renderOrdersView();
       renderKhataPreview();
-      switchNav('shop');
-      showToast('Signed out');
-    });
+      if (openLoginAfter) {
+        openAuthModal('login');
+      } else {
+        switchNav('shop');
+        showToast('Signed out');
+      }
+    }
+
+    $('btnCustomerLogout').addEventListener('click', function () { performCustomerSignOut(false); });
+    if ($('btnStaffSwitchToCustomer')) {
+      $('btnStaffSwitchToCustomer').addEventListener('click', function () { performCustomerSignOut(true); });
+    }
 
     // Modal closers
     document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
@@ -1861,13 +2283,27 @@
     renderMissingShopState();
   }
 
+  document.addEventListener('error', function (ev) {
+    const img = ev && ev.target;
+    if (!img || img.tagName !== 'IMG') return;
+    const fb = img.getAttribute('data-fallback-src');
+    if (fb && img.getAttribute('src') !== fb) {
+      img.removeAttribute('data-fallback-src');
+      img.setAttribute('src', fb);
+    }
+  }, true);
+
   auth.onAuthStateChanged(function (user) {
     state.currentUser = user;
     if (user) {
-      loadLoggedInCustomerData(user);
+      if (!state.isAuthSubmitting) {
+        loadLoggedInCustomerData(user);
+      }
     } else {
       state.userDoc = null;
       state.customerDoc = null;
+      state.staffPreviewUser = null;
+      state.pendingAvatarUrl = null;
       renderShopHeader();
       renderProfileView();
     }

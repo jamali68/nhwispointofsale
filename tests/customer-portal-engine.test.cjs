@@ -774,6 +774,151 @@ async function runTests() {
     assert.ok(portalJs.includes('beforeinstallprompt'));
   });
 
+  await test('24. Google Drive HD link auto-converter & XSS sanitizer match 100% between core and browser mirror', () => {
+    const fileId = '1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW';
+    const variants = [
+      `https://drive.google.com/file/d/${fileId}/view?usp=sharing`,
+      `https://drive.google.com/open?id=${fileId}`,
+      `https://drive.google.com/uc?export=view&id=${fileId}`,
+      `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
+      `https://lh3.googleusercontent.com/d/${fileId}=w600`
+    ];
+    for (const url of variants) {
+      assert.strictEqual(core.extractGoogleDriveFileId(url), fileId);
+      assert.strictEqual(browserEngine.extractGoogleDriveFileId(url), fileId);
+
+      const cNorm = core.normalizeExternalImageUrl(url);
+      const bNorm = browserEngine.normalizeExternalImageUrl(url);
+      assert.deepStrictEqual(JSON.parse(JSON.stringify(bNorm)), JSON.parse(JSON.stringify(cNorm)));
+      assert.strictEqual(cNorm.isGoogleDrive, true);
+      assert.strictEqual(cNorm.url, `https://lh3.googleusercontent.com/d/${fileId}=w1000`);
+      assert.strictEqual(cNorm.fallbackUrl, `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
+      assert.strictEqual(core.sanitizeSafeImageUrl(url), `https://lh3.googleusercontent.com/d/${fileId}=w1000`);
+      assert.strictEqual(browserEngine.sanitizeSafeImageUrl(url), `https://lh3.googleusercontent.com/d/${fileId}=w1000`);
+    }
+
+    // XSS vectors still strictly rejected
+    assert.strictEqual(core.sanitizeSafeImageUrl('javascript:alert(1)'), '');
+    assert.strictEqual(browserEngine.sanitizeSafeImageUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
+  });
+
+  await test('25. buildCatalogRollbackSnapshot strips private cost/margin fields & pushSnapshotRingBuffer caps at 5', () => {
+    const input = {
+      agencyId: 'shop_rb_01',
+      reason: 'Before Bulk Price Edit',
+      nowIso: '2026-12-13T10:00:00.000Z',
+      orderingEnabled: true,
+      portalConfig: {
+        shopName: 'Al-Noor Mart',
+        shopLogoUrl: 'https://drive.google.com/file/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW/view?usp=drive_link',
+        defaultViewMode: 'catalog'
+      },
+      stockItems: [
+        {
+          id: 'item_1',
+          name: 'Dalda Oil 1L',
+          salePrice: 540,
+          purchasePrice: 460,
+          costRate: 455,
+          profitMargin: 85,
+          supplierName: 'Secret Distributor',
+          qty: 20,
+          imageUrl: 'https://drive.google.com/open?id=1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW',
+          portalFeatured: true
+        }
+      ]
+    };
+
+    const cSnap = core.buildCatalogRollbackSnapshot(input);
+    const bSnap = browserEngine.buildCatalogRollbackSnapshot(input);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(bSnap)), JSON.parse(JSON.stringify(cSnap)));
+    assert.strictEqual(cSnap.itemCount, 1);
+    assert.strictEqual(cSnap.items[0].salePrice, 540);
+    assert.strictEqual(cSnap.items[0].purchasePrice, undefined);
+    assert.strictEqual(cSnap.items[0].costRate, undefined);
+    assert.strictEqual(cSnap.items[0].profitMargin, undefined);
+    assert.strictEqual(cSnap.items[0].supplierName, undefined);
+    assert.ok(cSnap.items[0].imageUrl.startsWith('https://lh3.googleusercontent.com/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW=w1000'));
+    assert.ok(cSnap.portalConfig.shopLogoUrl.startsWith('https://lh3.googleusercontent.com/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW=w1000'));
+
+    // Ring buffer keeps newest 5 and dedupes by ID
+    let buf = [];
+    for (let i = 1; i <= 7; i++) {
+      buf = core.pushSnapshotRingBuffer(buf, { id: `snap_${i}`, seq: i }, 5);
+    }
+    assert.strictEqual(buf.length, 5);
+    assert.strictEqual(buf[0].id, 'snap_7');
+    assert.strictEqual(buf[4].id, 'snap_3');
+
+    const bBuf = browserEngine.pushSnapshotRingBuffer(buf, { id: 'snap_7', seq: 77 }, 5);
+    assert.strictEqual(bBuf.length, 5);
+    assert.strictEqual(bBuf[0].seq, 77);
+  });
+
+  await test('26. Customer Portal Admin & Storefront wire Google Drive preview, fallback & Catalog History Rollback safely', () => {
+    const adminHtml = fs.readFileSync(path.join(ROOT, 'public/customer-portal-admin.html'), 'utf8');
+    const adminJs = fs.readFileSync(path.join(ROOT, 'public/customer-portal-admin.js'), 'utf8');
+    const portalJs = fs.readFileSync(path.join(ROOT, 'public/customer-portal.js'), 'utf8');
+
+    assert.ok(adminHtml.includes('id="btnPreviewImageUrl"'));
+    assert.ok(adminHtml.includes('id="editItemDriveHint"'));
+    assert.ok(adminHtml.includes('id="cfgShopLogoUrl"'));
+    assert.ok(adminHtml.includes('id="btnOpenCatalogHistory"'));
+    assert.ok(adminHtml.includes('id="catalogHistoryModal"'));
+    assert.ok(adminJs.includes('previewAndConvertItemImageUrl'));
+    assert.ok(adminJs.includes('rollbackCatalogToSnapshot'));
+    assert.ok(adminJs.includes('saveCatalogRollbackSnapshot'));
+    assert.ok(adminJs.includes('data-fallback-src'));
+    assert.ok(portalJs.includes('buildStorefrontImgHtml'));
+    assert.ok(portalJs.includes('data-fallback-src'));
+    assert.strictEqual(adminJs.includes('window.open('), false);
+    assert.strictEqual(adminJs.includes('window.alert('), false);
+    assert.strictEqual(portalJs.includes('window.open('), false);
+    assert.strictEqual(portalJs.includes('window.alert('), false);
+  });
+
+  await test('27. Backup & Restore page wires local IndexedDB Auto-Safety Checkpoints & 1-Click Rollback cleanly', () => {
+    const backupHtml = fs.readFileSync(path.join(ROOT, 'public/backup.html'), 'utf8');
+    const backupJs = fs.readFileSync(path.join(ROOT, 'public/backup.js'), 'utf8');
+
+    assert.ok(backupHtml.includes('id="rollbackCheckpointsCard"'));
+    assert.ok(backupHtml.includes('id="btnCreateManualCheckpoint"'));
+    assert.ok(backupHtml.includes('id="rollbackCheckpointsList"'));
+    assert.ok(backupJs.includes('NHPOS_Backup_Rollback_Vault_v1'));
+    assert.ok(backupJs.includes('saveRollbackCheckpoint'));
+    assert.ok(backupJs.includes('handleRollbackToCheckpoint'));
+    assert.ok(backupJs.includes('downloadRollbackCheckpoint'));
+    assert.ok(backupJs.includes('Before ${mode === \'clean\' ? \'Clean Overwrite\' : \'Merge\'}'));
+    assert.strictEqual(backupJs.includes('window.open('), false);
+    assert.strictEqual(backupJs.includes('window.alert('), false);
+  });
+
+  await test('28. Customer Portal fixes login/signup auth race, hides Login CTA when signed in & exposes Avatar + Password Profile controls', () => {
+    const portalHtml = fs.readFileSync(path.join(ROOT, 'public/customer-portal.html'), 'utf8');
+    const portalJs = fs.readFileSync(path.join(ROOT, 'public/customer-portal.js'), 'utf8');
+
+    // Profile Identity Hero, Avatar Picker, Staff Preview & Change Password UI
+    assert.ok(portalHtml.includes('id="sfProfileDisplayName"'));
+    assert.ok(portalHtml.includes('id="profAvatarPreview"'));
+    assert.ok(portalHtml.includes('id="btnPickProfileAvatar"'));
+    assert.ok(portalHtml.includes('id="profAvatarUrl"'));
+    assert.ok(portalHtml.includes('id="sfAvatarPresets"'));
+    assert.ok(portalHtml.includes('id="sfChangePasswordForm"'));
+    assert.ok(portalHtml.includes('id="profCurrentPassword"'));
+    assert.ok(portalHtml.includes('id="profNewPassword"'));
+    assert.ok(portalHtml.includes('id="sfProfileStaffBox"'));
+    assert.ok(portalHtml.includes('sf-account-pill'));
+
+    // Race-condition fix & logged-in state wiring
+    assert.ok(portalJs.includes('state.isAuthSubmitting = true'));
+    assert.ok(portalJs.includes('renderAuthHeaderBadge'));
+    assert.ok(portalJs.includes('persistCustomerAvatarInstant'));
+    assert.ok(portalJs.includes('reauthenticateWithCredential'));
+    assert.ok(portalJs.includes('updatePassword'));
+    assert.strictEqual(portalJs.includes('window.open('), false);
+    assert.strictEqual(portalJs.includes('window.alert('), false);
+  });
+
   console.log(`\n📊 Customer Portal Test Summary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);
 }

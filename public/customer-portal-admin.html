@@ -825,6 +825,9 @@
         <a href="customer-portal.html" target="_blank" rel="noopener noreferrer" class="cp-btn" id="btnPreviewStorefront">
           <i class="fas fa-external-link-alt"></i> Open Store
         </a>
+        <button type="button" class="cp-btn" id="btnOpenCatalogHistory" title="Undo accidental catalog edits or restore a previous snapshot (0 KB cloud storage)">
+          <i class="fas fa-history"></i> History / Rollback
+        </button>
         <button type="button" class="cp-btn cp-btn-primary" id="btnForceSyncCatalog">
           <i class="fas fa-sync-alt"></i> Sync Catalog Live
         </button>
@@ -1054,6 +1057,13 @@
                 </button>
               </div>
             </div>
+            <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="url" class="cp-input" id="cfgShopLogoUrl" style="flex: 1; min-width: 210px;" placeholder="Or paste Google Drive 'Copy link' / HTTPS logo URL (0 KB storage)..." />
+              <button type="button" class="cp-btn cp-btn-sm" id="btnApplyShopLogoUrl">
+                <i class="fab fa-google-drive"></i> Apply Link
+              </button>
+            </div>
+            <div id="cfgShopLogoHint" style="font-size: 11px; color: var(--cp-text-soft); margin-top: 6px;"></div>
           </div>
         </div>
       </div>
@@ -1196,14 +1206,32 @@
             <textarea class="cp-textarea" id="editItemDescription" rows="2" maxlength="200" placeholder="Fresh stock, pack details, flavor or brand note..."></textarea>
           </div>
           <div class="cp-field full">
-            <label>High-Quality Product Image</label>
+            <label>High-Quality Product Image (Google Drive 0 KB Recommended)</label>
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
               <div id="editItemImgPreview" style="width: 84px; height: 64px; border-radius: 8px; border: 1px solid var(--cp-border); background: var(--cp-surface-muted); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--cp-text-soft);">No Photo</div>
               <input type="file" id="editItemPhotoFile" accept="image/*" style="display: none;" />
-              <button type="button" class="cp-btn cp-btn-sm" id="btnPickEditItemPhoto"><i class="fas fa-upload"></i> Upload HD Photo</button>
+              <button type="button" class="cp-btn cp-btn-sm" id="btnPickEditItemPhoto"><i class="fas fa-upload"></i> Upload Photo</button>
               <button type="button" class="cp-btn cp-btn-sm cp-btn-danger" id="btnClearEditItemPhoto"><i class="fas fa-trash"></i> Remove Photo</button>
             </div>
-            <input type="url" class="cp-input" id="editItemImageUrl" style="margin-top: 8px;" placeholder="Or paste direct HTTPS image URL..." />
+            <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+              <input type="url" class="cp-input" id="editItemImageUrl" style="flex: 1; min-width: 220px;" placeholder="Paste Google Drive 'Copy link' or HTTPS image URL (Saves 100% Firebase Storage)..." />
+              <button type="button" class="cp-btn cp-btn-sm" id="btnPreviewImageUrl" title="Auto-convert Google Drive link & preview">
+                <i class="fab fa-google-drive"></i> Preview Link
+              </button>
+            </div>
+            <div id="editItemDriveHint" style="font-size: 12px; margin-top: 6px; color: var(--cp-text-soft);">
+              Tip: Paste any Google Drive share link — NH POS automatically converts it to a fast HD image with 0 KB Firebase storage.
+            </div>
+            <details style="margin-top: 8px; padding: 10px 12px; border: 1px solid var(--cp-border); border-radius: 8px; background: var(--cp-surface-muted); font-size: 12px; color: var(--cp-text-soft);">
+              <summary style="cursor: pointer; font-weight: 700; color: var(--cp-text);">
+                <i class="fab fa-google-drive" style="color: #059669; margin-right: 4px;"></i> How to use Google Drive HD Photos (3 Easy Steps / 0 KB Quota)
+              </summary>
+              <ol style="margin: 8px 0 0; padding-left: 18px; line-height: 1.65;">
+                <li><strong>Upload:</strong> Apni Google Drive mein product ki HD photo upload karein.</li>
+                <li><strong>Public Access:</strong> Photo par 3-dots &rarr; <strong>Share / Manage Access</strong> &rarr; <strong>"Anyone with the link" (Viewer)</strong> select karein.</li>
+                <li><strong>Copy &amp; Paste:</strong> <strong>Copy link</strong> dabayein aur upar box mein paste kar dein — direct HD photo auto-load ho jayegi (Firebase storage 0 KB use hogi!).</li>
+              </ol>
+            </details>
           </div>
           <div class="cp-field">
             <label class="cp-toggle-inline">
@@ -1317,6 +1345,34 @@
         <button type="button" class="cp-btn cp-btn-sm" data-close-modal="orderDetailModal">Close</button>
       </div>
       <div id="orderInspectorBody"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL 5: CATALOG VERSION HISTORY & 1-CLICK ROLLBACK (0 KB CLOUD)   -->
+  <!-- ================================================================== -->
+  <div class="cp-modal-backdrop" id="catalogHistoryModal" aria-hidden="true">
+    <div class="cp-modal" style="max-width: 680px;" role="dialog" aria-labelledby="catalogHistoryTitle">
+      <div class="cp-modal-header">
+        <div>
+          <h3 class="cp-heading" id="catalogHistoryTitle" style="font-size: 17px; font-weight: 700;">
+            <i class="fas fa-history" style="color: var(--cp-accent); margin-right: 6px;"></i> Catalog Version History &amp; 1-Click Rollback
+          </h3>
+          <div style="font-size: 12px; color: var(--cp-text-soft);">
+            Last 5 local safety snapshots (0 KB Firebase storage). Undo accidental price, photo, or storefront changes anytime.
+          </div>
+        </div>
+        <button type="button" class="cp-btn cp-btn-sm" data-close-modal="catalogHistoryModal">Close</button>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 12px; background: var(--cp-surface-muted); border: 1px solid var(--cp-border); border-radius: 8px;">
+        <div style="font-size: 12px; color: var(--cp-text-soft);">
+          Snapshots auto-save before catalog updates on this device. For full database merge undo, open <strong>Backup &amp; Restore</strong>.
+        </div>
+        <button type="button" class="cp-btn cp-btn-sm cp-btn-primary" id="btnSaveManualCatalogSnap">
+          <i class="fas fa-bookmark"></i> Save Snapshot Now
+        </button>
+      </div>
+      <div id="catalogHistoryBody"></div>
     </div>
   </div>
 

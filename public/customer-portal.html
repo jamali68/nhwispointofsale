@@ -1000,6 +1000,171 @@
     }
     .sf-offline-banner.visible { display: flex; }
 
+    /* Logged-in Account Pill & Rich Profile Header */
+    .sf-account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 5px;
+      min-height: 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(5, 150, 105, 0.32);
+      background: var(--sf-accent-soft);
+      color: var(--sf-text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sf-account-pill:hover {
+      border-color: var(--sf-accent);
+    }
+    .sf-mini-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--sf-accent);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .sf-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .sf-online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .sf-nav-logged-dot {
+      display: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    body.sf-is-logged-in .sf-nav-logged-dot {
+      display: inline-block;
+    }
+
+    .sf-profile-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--sf-border);
+    }
+    .sf-profile-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .sf-profile-avatar-lg {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 3px solid var(--sf-accent-soft);
+      flex-shrink: 0;
+    }
+    .sf-profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .sf-profile-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sf-accent-soft);
+      color: var(--sf-accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .sf-profile-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .sf-profile-stat {
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .sf-profile-stat:hover {
+      border-color: var(--sf-accent);
+    }
+    .sf-profile-stat-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--sf-text);
+    }
+    .sf-profile-stat-lbl {
+      font-size: 11.5px;
+      color: var(--sf-text-3);
+      margin-top: 2px;
+    }
+    .sf-avatar-box {
+      padding: 14px;
+      border-radius: var(--sf-radius-sm);
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+      margin-bottom: 18px;
+    }
+    .sf-avatar-presets {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .sf-avatar-preset-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sf-avatar-preset-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--sf-text);
+    }
+
     @media (max-width: 720px) {
       .sf-topbar { padding: 0 14px; height: 54px; gap: 12px; }
       .sf-nav-links { display: none; }
@@ -1071,7 +1236,7 @@
       <button type="button" class="sf-nav-link" data-nav="wishlist" id="navBtnWishlist">Wishlist</button>
       <button type="button" class="sf-nav-link" data-nav="orders">Orders</button>
       <button type="button" class="sf-nav-link" data-nav="khata">Khata</button>
-      <button type="button" class="sf-nav-link" data-nav="profile">Profile</button>
+      <button type="button" class="sf-nav-link" data-nav="profile">Profile<span class="sf-nav-logged-dot" aria-hidden="true"></span></button>
     </nav>
 
     <button type="button" class="sf-topbar-cta" id="btnOpenCart">
@@ -1207,69 +1372,186 @@
       <div class="sf-panel-card" id="sfProfileGuestBox">
         <div class="sf-empty">
           <div style="font-weight: 700; font-size: 16px; margin-bottom: 6px;">Sign In or Create Your Shop Account</div>
-          <div style="font-size: 13px; margin-bottom: 16px;">Manage your delivery address, preferred store layout, wishlist, orders, and khata balance.</div>
+          <div style="font-size: 13px; margin-bottom: 16px;">Manage your name, avatar photo, password, delivery address, wishlist, orders, and khata balance.</div>
           <button type="button" class="sf-btn sf-btn-primary" id="btnProfileSignIn">Login / Create Account</button>
         </div>
       </div>
 
-      <div class="sf-panel-card" id="sfProfileFormCard" style="display: none;">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;">
-          <div>
-            <h2 class="sf-display" style="font-size: 19px; font-weight: 800;">My Profile (میری پروفائل)</h2>
-            <div style="font-size: 13px; color: var(--sf-text-3);" id="sfProfileMetaLine">Shop Customer Account</div>
+      <!-- Shown when Shop Owner / Staff previews their own store while already signed in -->
+      <div class="sf-panel-card" id="sfProfileStaffBox" style="display: none;">
+        <div class="sf-profile-hero">
+          <div class="sf-profile-id-wrap">
+            <div class="sf-profile-avatar-lg" id="sfStaffAvatarBox">AD</div>
+            <div>
+              <h2 class="sf-display" style="font-size: 19px; font-weight: 800;" id="sfStaffDisplayName">Shop Admin</h2>
+              <div class="sf-profile-status-pill"><span class="sf-online-dot"></span> <span id="sfStaffRoleLabel">Logged In · Shop Admin Preview</span></div>
+              <div style="font-size: 12.5px; color: var(--sf-text-3); margin-top: 4px;" id="sfStaffEmailLabel"></div>
+            </div>
           </div>
           <div class="sf-actions-inline">
-            <button type="button" class="sf-btn sf-btn-sm" id="btnToggleCustomerTheme">
+            <button type="button" class="sf-btn sf-btn-sm" id="btnToggleStaffTheme">
               <i class="fas fa-moon"></i> Dark / Light
             </button>
-            <button type="button" class="sf-btn sf-btn-sm sf-btn-danger" id="btnCustomerLogout">
-              <i class="fas fa-sign-out-alt"></i> Logout
-            </button>
+            <a href="customer-portal-admin.html" class="sf-btn sf-btn-sm sf-btn-primary">
+              <i class="fas fa-sliders"></i> Portal Admin
+            </a>
           </div>
         </div>
+        <p style="font-size: 13px; color: var(--sf-text-2); margin: 0 0 14px;">
+          You are currently signed in with your <strong>Shop Admin / Staff</strong> account. To test placing orders or editing a Customer Profile on this device, sign out below and log in with a Customer mobile number or email.
+        </p>
+        <button type="button" class="sf-btn sf-btn-sm sf-btn-danger" id="btnStaffSwitchToCustomer">
+          <i class="fas fa-right-left"></i> Sign Out &amp; Login as Customer
+        </button>
+      </div>
 
-        <form id="sfProfileForm">
-          <div class="sf-form-grid">
-            <div class="sf-field">
-              <label for="profName">Full Name</label>
-              <input type="text" class="sf-input" id="profName" required maxlength="100" />
+      <div id="sfProfileFormCard" style="display: none;">
+        <!-- 1. PROFILE IDENTITY HERO & QUICK STATS -->
+        <div class="sf-panel-card">
+          <div class="sf-profile-hero">
+            <div class="sf-profile-id-wrap">
+              <div class="sf-profile-avatar-lg" id="profAvatarPreview">CU</div>
+              <div style="min-width: 0;">
+                <h2 class="sf-display" style="font-size: 20px; font-weight: 800; line-height: 1.2;" id="sfProfileDisplayName">My Profile</h2>
+                <div class="sf-profile-status-pill" id="sfProfileStatusPill">
+                  <span class="sf-online-dot"></span> Logged In · Verified Shop Customer
+                </div>
+                <div style="font-size: 12.5px; color: var(--sf-text-3); margin-top: 4px;" id="sfProfileMetaLine">Shop Customer Account</div>
+              </div>
             </div>
-            <div class="sf-field">
-              <label for="profPhone">Mobile / WhatsApp</label>
-              <input type="text" class="sf-input sf-mono" id="profPhone" required maxlength="30" />
-            </div>
-            <div class="sf-field">
-              <label for="profEmail">Email Address (Optional)</label>
-              <input type="email" class="sf-input" id="profEmail" maxlength="160" />
-            </div>
-            <div class="sf-field">
-              <label for="profCity">City / Area</label>
-              <input type="text" class="sf-input" id="profCity" maxlength="60" />
-            </div>
-            <div class="sf-field full">
-              <label for="profAddress">Default Delivery Address</label>
-              <input type="text" class="sf-input" id="profAddress" maxlength="260" placeholder="House/Shop #, Street, Sector..." />
-            </div>
-            <div class="sf-field full">
-              <label for="profDeliveryNote">Default Delivery Instructions</label>
-              <input type="text" class="sf-input" id="profDeliveryNote" maxlength="240" placeholder="e.g. Call before arriving, leave at gate..." />
-            </div>
-            <div class="sf-field">
-              <label for="profPreferredView">Preferred Storefront View Mode</label>
-              <select class="sf-select" id="profPreferredView">
-                <option value="grid">Card Grid View</option>
-                <option value="list">Compact List View</option>
-                <option value="catalog">HD Showcase View</option>
-              </select>
+            <div class="sf-actions-inline">
+              <button type="button" class="sf-btn sf-btn-sm" id="btnToggleCustomerTheme">
+                <i class="fas fa-moon"></i> Dark / Light
+              </button>
+              <button type="button" class="sf-btn sf-btn-sm sf-btn-danger" id="btnCustomerLogout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+              </button>
             </div>
           </div>
 
-          <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
-            <button type="submit" class="sf-btn sf-btn-primary" id="btnSaveProfile">
-              <i class="fas fa-check"></i> Save Profile Changes
-            </button>
+          <div class="sf-profile-stats-bar">
+            <div class="sf-profile-stat" data-nav="orders">
+              <div class="sf-profile-stat-val sf-mono" id="sfProfStatOrders">0</div>
+              <div class="sf-profile-stat-lbl">My Orders</div>
+            </div>
+            <div class="sf-profile-stat" data-nav="wishlist">
+              <div class="sf-profile-stat-val sf-mono" id="sfProfStatWishlist">0</div>
+              <div class="sf-profile-stat-lbl">Wishlist</div>
+            </div>
+            <div class="sf-profile-stat" data-nav="khata">
+              <div class="sf-profile-stat-val sf-mono" id="sfProfStatKhata">Rs 0</div>
+              <div class="sf-profile-stat-lbl">Khata Balance</div>
+            </div>
           </div>
-        </form>
+
+          <!-- 2. PROFILE PHOTO / AVATAR SETTINGS -->
+          <div class="sf-avatar-box">
+            <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 8px;">
+              <i class="fas fa-user-circle" style="color: var(--sf-accent); margin-right: 4px;"></i> Profile Avatar / Photo (پروفائل تصویر)
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <input type="file" id="profAvatarFileInput" accept="image/*" style="display: none;" />
+              <button type="button" class="sf-btn sf-btn-sm" id="btnPickProfileAvatar">
+                <i class="fas fa-camera"></i> Upload Photo
+              </button>
+              <button type="button" class="sf-btn sf-btn-sm sf-btn-danger" id="btnRemoveProfileAvatar">
+                <i class="fas fa-trash"></i> Remove
+              </button>
+              <input type="url" class="sf-input" id="profAvatarUrl" style="flex: 1; min-width: 190px; min-height: 36px; font-size: 12.5px;" placeholder="Or paste Google Drive / HTTPS photo link..." />
+              <button type="button" class="sf-btn sf-btn-sm" id="btnApplyProfileAvatarUrl">
+                <i class="fas fa-check"></i> Apply
+              </button>
+            </div>
+            <div class="sf-avatar-presets" id="sfAvatarPresets">
+              <span style="font-size: 11.5px; color: var(--sf-text-3); font-weight: 600;">Quick Avatars:</span>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#059669" style="background: #059669;" title="Emerald">A</button>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#2563eb" style="background: #2563eb;" title="Royal Blue">B</button>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#7c3aed" style="background: #7c3aed;" title="Purple">C</button>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#d97706" style="background: #d97706;" title="Amber">D</button>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#dc2626" style="background: #dc2626;" title="Crimson">E</button>
+              <button type="button" class="sf-avatar-preset-btn" data-avatar-color="#0f172a" style="background: #0f172a;" title="Slate">F</button>
+            </div>
+            <div id="profAvatarHint" style="font-size: 11.5px; color: var(--sf-text-3); margin-top: 6px;"></div>
+          </div>
+
+          <!-- 3. PERSONAL & DELIVERY DETAILS FORM -->
+          <form id="sfProfileForm">
+            <div style="font-weight: 700; font-size: 14px; margin-bottom: 12px;">
+              <i class="fas fa-id-card" style="color: var(--sf-accent); margin-right: 4px;"></i> Personal &amp; Delivery Information (ذاتی تفصیل اور پتہ)
+            </div>
+            <div class="sf-form-grid">
+              <div class="sf-field">
+                <label for="profName">Full Name (نام)</label>
+                <input type="text" class="sf-input" id="profName" required maxlength="100" />
+              </div>
+              <div class="sf-field">
+                <label for="profPhone">Mobile / WhatsApp</label>
+                <input type="text" class="sf-input sf-mono" id="profPhone" required maxlength="30" />
+              </div>
+              <div class="sf-field">
+                <label for="profEmail">Email Address (Optional)</label>
+                <input type="email" class="sf-input" id="profEmail" maxlength="160" />
+              </div>
+              <div class="sf-field">
+                <label for="profCity">City / Area (شہر / علاقہ)</label>
+                <input type="text" class="sf-input" id="profCity" maxlength="60" />
+              </div>
+              <div class="sf-field full">
+                <label for="profAddress">Default Delivery Address (ڈلیوری پتہ)</label>
+                <input type="text" class="sf-input" id="profAddress" maxlength="260" placeholder="House/Shop #, Street, Sector..." />
+              </div>
+              <div class="sf-field full">
+                <label for="profDeliveryNote">Default Delivery Instructions</label>
+                <input type="text" class="sf-input" id="profDeliveryNote" maxlength="240" placeholder="e.g. Call before arriving, leave at gate..." />
+              </div>
+              <div class="sf-field">
+                <label for="profPreferredView">Preferred Storefront View Mode</label>
+                <select class="sf-select" id="profPreferredView">
+                  <option value="grid">Card Grid View</option>
+                  <option value="list">Compact List View</option>
+                  <option value="catalog">HD Showcase View</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
+              <button type="submit" class="sf-btn sf-btn-primary" id="btnSaveProfile">
+                <i class="fas fa-check"></i> Save Profile Changes
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 4. CHANGE PASSWORD / ACCOUNT SECURITY CARD -->
+        <div class="sf-panel-card" style="margin-top: 16px;">
+          <div style="margin-bottom: 14px;">
+            <h3 class="sf-display" style="font-size: 16px; font-weight: 800;">
+              <i class="fas fa-lock" style="color: var(--sf-accent); margin-right: 6px;"></i> Change Password (پاس ورڈ تبدیل کریں)
+            </h3>
+            <div style="font-size: 12.5px; color: var(--sf-text-3);">Update your login password anytime to keep your shop account secure.</div>
+          </div>
+          <form id="sfChangePasswordForm">
+            <div class="sf-form-grid">
+              <div class="sf-field full">
+                <label for="profCurrentPassword">Current Password *</label>
+                <input type="password" class="sf-input" id="profCurrentPassword" required minlength="6" autocomplete="current-password" placeholder="Enter your current password" />
+              </div>
+              <div class="sf-field">
+                <label for="profNewPassword">New Password *</label>
+                <input type="password" class="sf-input" id="profNewPassword" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters" />
+              </div>
+              <div class="sf-field">
+                <label for="profConfirmPassword">Confirm New Password *</label>
+                <input type="password" class="sf-input" id="profConfirmPassword" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password" />
+              </div>
+            </div>
+            <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+              <button type="submit" class="sf-btn sf-btn-primary" id="btnChangeCustomerPassword">
+                <i class="fas fa-key"></i> Update Password
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
   </main>
@@ -1280,7 +1562,7 @@
     <button type="button" data-nav="wishlist" id="mobBtnWishlist"><i class="fas fa-heart"></i><span>Wishlist</span></button>
     <button type="button" data-nav="orders"><i class="fas fa-box"></i><span>Orders</span></button>
     <button type="button" data-nav="khata"><i class="fas fa-receipt"></i><span>Khata</span></button>
-    <button type="button" data-nav="profile"><i class="fas fa-user"></i><span>Profile</span></button>
+    <button type="button" data-nav="profile"><i class="fas fa-user"></i><span>Profile<span class="sf-nav-logged-dot" aria-hidden="true"></span></span></button>
   </nav>
 
   <!-- ================================================================== -->
