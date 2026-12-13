@@ -919,6 +919,94 @@ async function runTests() {
     assert.strictEqual(portalJs.includes('window.alert('), false);
   });
 
+  await test('29. Store Templates registry, normalizeStoreTemplate & sanitizePromoBanners match 100% between core & browser mirror', () => {
+    assert.ok(Array.isArray(core.STORE_TEMPLATES) && core.STORE_TEMPLATES.length >= 2);
+    assert.deepStrictEqual(
+      JSON.parse(JSON.stringify(browserEngine.STORE_TEMPLATES)),
+      JSON.parse(JSON.stringify(core.STORE_TEMPLATES))
+    );
+    assert.strictEqual(core.normalizeStoreTemplate('classic_clean'), 'classic_clean');
+    assert.strictEqual(browserEngine.normalizeStoreTemplate('FRESH_MARKET_PRO'), 'fresh_market_pro');
+    assert.strictEqual(core.normalizeStoreTemplate('unknown_tpl'), 'fresh_market_pro');
+    assert.strictEqual(browserEngine.normalizeStoreTemplate('unknown_tpl', 'classic_clean'), 'classic_clean');
+
+    const tpl = core.getStoreTemplateById('fresh_market_pro');
+    assert.strictEqual(tpl.code, 'TPL-01');
+    assert.strictEqual(browserEngine.getStoreTemplateById('classic_clean').code, 'TPL-02');
+
+    const rawBanners = [
+      {
+        title: 'Fresh Veg 20% Off',
+        subtitle: 'Daily organic produce',
+        badgeText: '20% OFF',
+        imageUrl: 'https://drive.google.com/file/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW/view?usp=sharing',
+        themeColor: 'emerald',
+        targetCategory: 'Vegetables'
+      },
+      { title: 'XSS Banner', imageUrl: 'javascript:alert(1)', themeColor: 'evil' },
+      { title: 'B3' }, { title: 'B4' }, { title: 'B5' }, { title: 'B6_ignored' }
+    ];
+    const cBanners = core.sanitizePromoBanners(rawBanners);
+    const bBanners = browserEngine.sanitizePromoBanners(rawBanners);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(bBanners)), JSON.parse(JSON.stringify(cBanners)));
+    assert.strictEqual(cBanners.length, 5);
+    assert.ok(cBanners[0].imageUrl.startsWith('https://lh3.googleusercontent.com/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW=w1000'));
+    assert.strictEqual(cBanners[1].imageUrl, '');
+    assert.strictEqual(cBanners[1].themeColor, 'emerald');
+
+    const cat = core.buildPublicShopCatalog(
+      { id: 'shop_tpl_01', name: 'Fresh Mart', portalConfig: { storeTemplate: 'fresh_market_pro', heroTitle: 'Find Your Daily Grocery', promoBanners: rawBanners } },
+      [{ id: 'i1', name: 'Apples 1kg', salePrice: 280, mrp: 320, qty: 15, category: 'Fruits' }],
+      { nowIso: '2026-12-13T10:00:00.000Z' }
+    );
+    const bCat = browserEngine.buildPublicShopCatalog(
+      { id: 'shop_tpl_01', name: 'Fresh Mart', portalConfig: { storeTemplate: 'fresh_market_pro', heroTitle: 'Find Your Daily Grocery', promoBanners: rawBanners } },
+      [{ id: 'i1', name: 'Apples 1kg', salePrice: 280, mrp: 320, qty: 15, category: 'Fruits' }],
+      { nowIso: '2026-12-13T10:00:00.000Z' }
+    );
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(bCat)), JSON.parse(JSON.stringify(cat)));
+    assert.strictEqual(cat.storefrontConfig.storeTemplate, 'fresh_market_pro');
+    assert.strictEqual(cat.storefrontConfig.heroTitle, 'Find Your Daily Grocery');
+    assert.strictEqual(cat.storefrontConfig.promoBanners.length, 5);
+  });
+
+  await test('30. Storefront 1st Screen Redesign & Super Admin Store Templates Studio are fully wired without unsafe popups', () => {
+    const portalHtml = fs.readFileSync(path.join(ROOT, 'public/customer-portal.html'), 'utf8');
+    const portalJs = fs.readFileSync(path.join(ROOT, 'public/customer-portal.js'), 'utf8');
+    const adminHtml = fs.readFileSync(path.join(ROOT, 'public/admin.html'), 'utf8');
+    const sidebarJs = fs.readFileSync(path.join(ROOT, 'public/sidebar.js'), 'utf8');
+
+    // Customer Storefront 1st Screen (Categories, Banners, Deals, Bulk Select, Template switcher)
+    assert.ok(portalHtml.includes('id="sfHeroHeadline"'));
+    assert.ok(portalHtml.includes('id="sfCategoryTilesGrid"'));
+    assert.ok(portalHtml.includes('id="sfBannersTrack"'));
+    assert.ok(portalHtml.includes('id="sfDealsTrack"'));
+    assert.ok(portalHtml.includes('id="btnFilterDealsOnly"'));
+    assert.ok(portalHtml.includes('id="btnToggleBulkSelect"'));
+    assert.ok(portalHtml.includes('id="btnSelectAllVisible"'));
+    assert.ok(portalHtml.includes('id="btnAddBulkToCart"'));
+    assert.ok(portalHtml.includes('data-store-template="classic_clean"'));
+    assert.ok(portalJs.includes('resolveActiveStoreTemplate'));
+    assert.ok(portalJs.includes('renderCategoryTiles'));
+    assert.ok(portalJs.includes('renderPromoBanners'));
+    assert.ok(portalJs.includes('renderHotDealsStrip'));
+    assert.ok(portalJs.includes('preview_template'));
+
+    // Super Admin Store Templates Studio
+    assert.ok(adminHtml.includes('src="customer-portal-engine.js"'));
+    assert.ok(adminHtml.includes('data-tab="tabStoreTemplates"'));
+    assert.ok(adminHtml.includes('id="tabStoreTemplates"'));
+    assert.ok(adminHtml.includes('id="saStoreTemplatesGrid"'));
+    assert.ok(adminHtml.includes('id="saDefaultTemplateSelect"'));
+    assert.ok(adminHtml.includes('id="saTemplateStoresBody"'));
+    assert.ok(adminHtml.includes('assignStoreTemplateToAgency'));
+    assert.ok(adminHtml.includes('applySelectedTemplateToAllStores'));
+    assert.ok(adminHtml.includes('previewStoreTemplateLive'));
+    assert.ok(sidebarJs.includes('admin.html#tabStoreTemplates'));
+    assert.strictEqual(portalJs.includes('window.open('), false);
+    assert.strictEqual(portalJs.includes('window.alert('), false);
+  });
+
   console.log(`\n📊 Customer Portal Test Summary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);
 }

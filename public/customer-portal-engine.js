@@ -250,6 +250,88 @@
     return out;
   }
 
+  const ALLOWED_BANNER_THEMES = Object.freeze(['emerald', 'amber', 'rose', 'indigo', 'slate']);
+
+  const STORE_TEMPLATES = Object.freeze([
+    Object.freeze({
+      id: 'fresh_market_pro',
+      code: 'TPL-01',
+      name: 'Fresh Market Pro',
+      nameUr: 'فریش مارکیٹ پرو (جدید اسٹور)',
+      category: 'Grocery, Super Mart & Retail',
+      accentColor: '#059669',
+      description: 'Emerald hero banner, All Products & visual pastel category tiles, swipeable promo banners, hot deals strip, single-item cards, and multi-select bulk add to cart.',
+      descriptionUr: 'ایمرلڈ ہیرو ہیڈر، آل پروڈکٹس اور کلرفل کیٹیگری ٹائلز، پرومو بینرز، آفرز و ڈیلز اور سنگل آئٹم کارڈز۔',
+      features: Object.freeze([
+        'Emerald Hero + Pill Search',
+        'All Products & Visual Category Tiles',
+        'Swipeable Promo Banners',
+        'Hot Deals & Offers Strip',
+        'Multi-Select / Bulk Add to Cart'
+      ]),
+      defaultHeroTitle: 'Find Your Daily Essentials'
+    }),
+    Object.freeze({
+      id: 'classic_clean',
+      code: 'TPL-02',
+      name: 'Classic Clean',
+      nameUr: 'کلاسک کلین (سادہ اور تیز)',
+      category: 'Wholesale, Kiryana & Fast Reorder',
+      accentColor: '#0f172a',
+      description: 'Clean minimal white header, compact category chips, fast grid/list/showcase browsing, and zero-distraction quick checkout.',
+      descriptionUr: 'سادہ سفید ہیڈر، تیز کیٹیگری بٹنز، گرڈ/لسٹ ویو اور فوری آرڈرنگ۔',
+      features: Object.freeze([
+        'Clean Minimal White Header',
+        'Compact Category Chips',
+        'Fast Grid, List & Showcase Modes',
+        'Multi-Select / Bulk Add to Cart'
+      ]),
+      defaultHeroTitle: 'Shop Online & Order Direct'
+    })
+  ]);
+
+  const ALLOWED_STORE_TEMPLATES = Object.freeze(STORE_TEMPLATES.map(function (t) { return t.id; }));
+
+  function normalizeStoreTemplate(rawId, fallback) {
+    const fb = fallback || 'fresh_market_pro';
+    const clean = String(rawId || '').trim().toLowerCase();
+    if (ALLOWED_STORE_TEMPLATES.includes(clean)) return clean;
+    return ALLOWED_STORE_TEMPLATES.includes(fb) ? fb : 'fresh_market_pro';
+  }
+
+  function getStoreTemplateById(rawId) {
+    const id = normalizeStoreTemplate(rawId);
+    return STORE_TEMPLATES.find(function (t) { return t.id === id; }) || STORE_TEMPLATES[0];
+  }
+
+  function sanitizePromoBanners(rawBanners) {
+    if (!Array.isArray(rawBanners)) return [];
+    const out = [];
+    for (var i = 0; i < rawBanners.length && out.length < 5; i++) {
+      var b = rawBanners[i];
+      if (!b || typeof b !== 'object') continue;
+      var title = sanitizeText(b.title || '', 72);
+      var subtitle = sanitizeText(b.subtitle || '', 120);
+      var badgeText = sanitizeText(b.badgeText || b.badge || '', 28);
+      var rawImg = sanitizeSafeImageUrl(b.imageUrl || '');
+      var imageUrl = rawImg.startsWith('data:') && rawImg.length > 2048 ? '' : rawImg;
+      if (!title && !imageUrl) continue;
+      var rawTheme = String(b.themeColor || b.theme || 'emerald').trim().toLowerCase();
+      var themeColor = ALLOWED_BANNER_THEMES.includes(rawTheme) ? rawTheme : 'emerald';
+      out.push({
+        id: sanitizeText(b.id || ('banner_' + (out.length + 1)), 48) || ('banner_' + (out.length + 1)),
+        title: title || 'Special Offer',
+        subtitle: subtitle,
+        badgeText: badgeText,
+        imageUrl: imageUrl,
+        themeColor: themeColor,
+        targetCategory: sanitizeText(b.targetCategory || '', 60),
+        active: b.active !== false
+      });
+    }
+    return out;
+  }
+
   function buildPublicShopCatalog(agency, stockItems, options) {
     const opts = options && typeof options === 'object' ? options : {};
     const agencyObj = agency && typeof agency === 'object' ? agency : {};
@@ -339,13 +421,24 @@
       (opts.storefrontConfig && typeof opts.storefrontConfig === 'object' ? opts.storefrontConfig : null) ||
       (agencyObj.portalConfig && typeof agencyObj.portalConfig === 'object' ? agencyObj.portalConfig : {});
 
+    const rawBanners = opts.promoBanners !== undefined ? opts.promoBanners : existingCfg.promoBanners;
+
     const storefrontConfig = {
+      storeTemplate: normalizeStoreTemplate(
+        opts.storeTemplate !== undefined ? opts.storeTemplate :
+        (existingCfg.storeTemplate !== undefined ? existingCfg.storeTemplate : 'fresh_market_pro')
+      ),
       defaultViewMode: normalizeViewMode(
         opts.defaultViewMode !== undefined ? opts.defaultViewMode :
         (existingCfg.defaultViewMode !== undefined ? existingCfg.defaultViewMode : 'grid')
       ),
       allowViewSwitch: (opts.allowViewSwitch !== undefined ? opts.allowViewSwitch : existingCfg.allowViewSwitch) !== false,
       announcement: sanitizeText(opts.announcement !== undefined ? opts.announcement : (existingCfg.announcement || ''), 160),
+      heroTitle: sanitizeText(opts.heroTitle !== undefined ? opts.heroTitle : (existingCfg.heroTitle || ''), 80),
+      heroSubtitle: sanitizeText(opts.heroSubtitle !== undefined ? opts.heroSubtitle : (existingCfg.heroSubtitle || ''), 140),
+      promoBanners: sanitizePromoBanners(rawBanners),
+      showCategoryTiles: (opts.showCategoryTiles !== undefined ? opts.showCategoryTiles : existingCfg.showCategoryTiles) !== false,
+      showDealsSection: (opts.showDealsSection !== undefined ? opts.showDealsSection : existingCfg.showDealsSection) !== false,
       minOrderAmount: Math.max(0, roundMoney(opts.minOrderAmount !== undefined ? opts.minOrderAmount : (existingCfg.minOrderAmount || 0))),
       deliveryFee: Math.max(0, roundMoney(opts.deliveryFee !== undefined ? opts.deliveryFee : (existingCfg.deliveryFee || 0))),
       freeDeliveryAbove: Math.max(0, roundMoney(opts.freeDeliveryAbove !== undefined ? opts.freeDeliveryAbove : (existingCfg.freeDeliveryAbove || 0))),
@@ -1015,6 +1108,12 @@
       currency: sanitizeText(rawCfg.currency || 'Rs', 12) || 'Rs',
       welcomeMessage: sanitizeText(rawCfg.welcomeMessage || '', 260),
       announcementBanner: sanitizeText(rawCfg.announcementBanner || '', 240),
+      storeTemplate: normalizeStoreTemplate(rawCfg.storeTemplate || 'fresh_market_pro'),
+      heroTitle: sanitizeText(rawCfg.heroTitle || '', 80),
+      heroSubtitle: sanitizeText(rawCfg.heroSubtitle || '', 140),
+      promoBanners: sanitizePromoBanners(rawCfg.promoBanners),
+      showCategoryTiles: rawCfg.showCategoryTiles !== false,
+      showDealsSection: rawCfg.showDealsSection !== false,
       defaultViewMode: normalizeViewMode(rawCfg.defaultViewMode || 'grid'),
       allowGuestBrowse: rawCfg.allowGuestBrowse !== false,
       showStockQty: rawCfg.showStockQty === true,
@@ -1053,6 +1152,10 @@
     ALLOWED_ORDER_STATUSES: ALLOWED_ORDER_STATUSES,
     ALLOWED_LEDGER_PERIODS: ALLOWED_LEDGER_PERIODS,
     ALLOWED_VIEW_MODES: ALLOWED_VIEW_MODES,
+    STORE_TEMPLATES: STORE_TEMPLATES,
+    ALLOWED_STORE_TEMPLATES: ALLOWED_STORE_TEMPLATES,
+    normalizeStoreTemplate: normalizeStoreTemplate,
+    getStoreTemplateById: getStoreTemplateById,
     roundMoney: roundMoney,
     sanitizeText: sanitizeText,
     normalizeEmail: normalizeEmail,
@@ -1064,6 +1167,7 @@
     extractGoogleDriveFileId: extractGoogleDriveFileId,
     normalizeExternalImageUrl: normalizeExternalImageUrl,
     sanitizeSafeImageUrl: sanitizeSafeImageUrl,
+    sanitizePromoBanners: sanitizePromoBanners,
     toggleWishlistItem: toggleWishlistItem,
     sanitizeCustomerProfileUpdate: sanitizeCustomerProfileUpdate,
     buildPublicShopCatalog: buildPublicShopCatalog,

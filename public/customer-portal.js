@@ -43,9 +43,16 @@
     myOrders: [],
     myBills: [],
     activeNav: 'shop',
+    activeTemplate: 'fresh_market_pro',
+    platformDefaultTemplate: 'fresh_market_pro',
+    previewTemplateParam: '',
     viewMode: 'grid',
     searchQuery: '',
     selectedCategory: 'all',
+    showAllCategoryTiles: false,
+    dealsOnly: false,
+    bulkSelectMode: false,
+    selectedItemIds: {},
     sortBy: 'featured',
     cart: {}, // itemId -> qty
     wishlist: [],
@@ -117,9 +124,15 @@
 
   function getConfig() {
     return (state.catalog && state.catalog.storefrontConfig) || {
+      storeTemplate: state.platformDefaultTemplate || 'fresh_market_pro',
       defaultViewMode: 'grid',
       allowViewSwitch: true,
       announcement: '',
+      heroTitle: '',
+      heroSubtitle: '',
+      promoBanners: [],
+      showCategoryTiles: true,
+      showDealsSection: true,
       minOrderAmount: 0,
       deliveryFee: 0,
       freeDeliveryAbove: 0,
@@ -128,6 +141,17 @@
       wishlistEnabled: true,
       profileEditEnabled: true
     };
+  }
+
+  function resolveActiveStoreTemplate() {
+    if (state.previewTemplateParam && Engine.ALLOWED_STORE_TEMPLATES && Engine.ALLOWED_STORE_TEMPLATES.includes(state.previewTemplateParam)) {
+      return state.previewTemplateParam;
+    }
+    const cfg = getConfig();
+    if (cfg && cfg.storeTemplate) {
+      return Engine.normalizeStoreTemplate(cfg.storeTemplate, state.platformDefaultTemplate || 'fresh_market_pro');
+    }
+    return Engine.normalizeStoreTemplate(state.platformDefaultTemplate, 'fresh_market_pro');
   }
 
   function isCustomerBlocked() {
@@ -283,6 +307,7 @@
       state.cart[itemId] = Math.min(1000, Math.round(nextQty));
     }
     saveLocalCart();
+    renderHotDealsStrip();
     renderProducts();
     if (state.activeNav === 'wishlist') renderWishlistView();
     if ($('sfCartDrawer').classList.contains('open')) renderCartDrawer();
@@ -335,7 +360,16 @@
     }
 
     try {
-      const snap = await db.collection('public_shop_catalogs').doc(state.agencyId).get();
+      const results = await Promise.all([
+        db.collection('public_shop_catalogs').doc(state.agencyId).get(),
+        db.collection('packages').doc('public_store_templates').get().catch(function () { return null; })
+      ]);
+      const snap = results[0];
+      const tplDoc = results[1];
+      if (tplDoc && tplDoc.exists && tplDoc.data() && tplDoc.data().defaultTemplate) {
+        state.platformDefaultTemplate = Engine.normalizeStoreTemplate(tplDoc.data().defaultTemplate, 'fresh_market_pro');
+      }
+
       if (!snap.exists) {
         renderMissingShopState('This shop has not published its online catalog yet. Ask the shop owner to open Customer Online Portal and click "Sync Catalog Live".');
         return;
@@ -350,6 +384,9 @@
 
       applyStorefrontConfig();
       renderShopHeader();
+      renderCategoryTiles();
+      renderPromoBanners();
+      renderHotDealsStrip();
       renderCategoryBar();
       renderProducts();
       updateCartCounters();
@@ -362,6 +399,8 @@
         Promise.all(mediaItems.slice(0, 40).map(function (it) {
           return ensureHdMediaLoaded(it.imageMediaId);
         })).then(function () {
+          renderCategoryTiles();
+          renderHotDealsStrip();
           renderProducts();
           if (state.activeNav === 'wishlist') renderWishlistView();
         });
@@ -384,6 +423,10 @@
 
   function applyStorefrontConfig() {
     const cfg = getConfig();
+
+    // Apply active Storefront Template (Super Admin controllable)
+    state.activeTemplate = resolveActiveStoreTemplate();
+    document.body.setAttribute('data-store-template', state.activeTemplate);
 
     // Resolve view mode: customer preference (if switching allowed) else Admin's default!
     const savedLocalView = localStorage.getItem(VIEW_PREF_KEY + '_' + state.agencyId);
@@ -489,6 +532,10 @@
     document.title = shopName + ' — Online Store & Customer Khata';
     $('sfBrandName').textContent = shopName;
     $('sfHeroShopName').textContent = shopName;
+    const tplDef = Engine.getStoreTemplateById ? Engine.getStoreTemplateById(state.activeTemplate) : null;
+    if ($('sfHeroHeadline')) {
+      $('sfHeroHeadline').textContent = cfg.heroTitle || (tplDef && tplDef.defaultHeroTitle) || 'Find Your Daily Essentials';
+    }
     $('signupShopLabel').textContent = shopName;
 
     $('sfBrandMark').innerHTML = cfg.shopLogoUrl
@@ -525,21 +572,268 @@
     }
   }
 
+  function pickCategoryIcon(catName) {
+    const low = String(catName || '').toLowerCase();
+    if (/fruit|veg|fresh|sabzi|produce/.test(low)) return 'fa-carrot';
+    if (/meat|fish|chicken|beef|mutton/.test(low)) return 'fa-drumstick-bite';
+    if (/bakery|bread|snack|biscuit|cake/.test(low)) return 'fa-bread-slice';
+    if (/dairy|milk|egg|cheese|butter/.test(low)) return 'fa-cheese';
+    if (/drink|juice|beverage|tea|coffee|water/.test(low)) return 'fa-mug-hot';
+    if (/oil|ghee|spice|masala|rice|atta|flour|pulse|dal/.test(low)) return 'fa-wheat-awn';
+    if (/med|pharma|health|care|soap|shampoo/.test(low)) return 'fa-pump-medical';
+    if (/mobile|elec|tech|cable|charger/.test(low)) return 'fa-mobile-screen-button';
+    if (/book|stat|pen|paper/.test(low)) return 'fa-book-open';
+    return 'fa-box-open';
+  }
+
+  function renderCategoryTiles() {
+    const section = $('sfCategoryTilesSection');
+    const grid = $('sfCategoryTilesGrid');
+    const totalEl = $('sfTotalItemsCount');
+    const toggleBtn = $('btnToggleAllCategories');
+    if (!section || !grid) return;
+
+    const cfg = getConfig();
+    const items = (state.catalog && Array.isArray(state.catalog.items)) ? state.catalog.items : [];
+    const cats = (state.catalog && Array.isArray(state.catalog.categories)) ? state.catalog.categories : [];
+
+    if (totalEl) {
+      totalEl.textContent = items.length > 0 ? (items.length + ' Items') : '';
+    }
+
+    if (cfg.showCategoryTiles === false || state.activeTemplate === 'classic_clean') {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = 'block';
+
+    // Map each category to its item count and first available product photo
+    const catStats = {};
+    items.forEach(function (it) {
+      const c = it.category || 'General';
+      if (!catStats[c]) catStats[c] = { count: 0, imgSrc: '' };
+      catStats[c].count += 1;
+      if (!catStats[c].imgSrc) {
+        const src = getItemImageSrc(it, false);
+        if (src) catStats[c].imgSrc = src;
+      }
+    });
+
+    const maxVisible = state.showAllCategoryTiles ? cats.length : 7;
+    const shownCats = cats.slice(0, maxVisible);
+    if (toggleBtn) {
+      if (cats.length > 7) {
+        toggleBtn.style.display = 'inline-flex';
+        toggleBtn.textContent = state.showAllCategoryTiles ? 'Show less' : ('Show all (' + cats.length + ')');
+      } else {
+        toggleBtn.style.display = 'none';
+      }
+    }
+
+    const tilesHtml = [
+      '<button type="button" class="sf-cat-tile tone-all' + (state.selectedCategory === 'all' && !state.dealsOnly ? ' active' : '') + '" data-tile-category="all">' +
+        '<div class="sf-cat-tile-box">' +
+          '<i class="fas fa-border-all sf-cat-tile-icon"></i>' +
+          (items.length > 0 ? '<span class="sf-cat-tile-count">' + items.length + '</span>' : '') +
+        '</div>' +
+        '<span class="sf-cat-tile-name">All Products</span>' +
+      '</button>'
+    ];
+
+    shownCats.forEach(function (cat, idx) {
+      const st = catStats[cat] || { count: 0, imgSrc: '' };
+      const active = state.selectedCategory === cat ? ' active' : '';
+      const tone = 'tone-' + (idx % 6);
+      const visual = st.imgSrc
+        ? buildStorefrontImgHtml(st.imgSrc, cat, 'loading="lazy"')
+        : '<i class="fas ' + pickCategoryIcon(cat) + ' sf-cat-tile-icon"></i>';
+
+      tilesHtml.push(
+        '<button type="button" class="sf-cat-tile ' + tone + active + '" data-tile-category="' + escapeHtml(cat) + '">' +
+          '<div class="sf-cat-tile-box">' +
+            visual +
+            (st.count > 0 ? '<span class="sf-cat-tile-count">' + st.count + '</span>' : '') +
+          '</div>' +
+          '<span class="sf-cat-tile-name">' + escapeHtml(cat) + '</span>' +
+        '</button>'
+      );
+    });
+
+    grid.innerHTML = tilesHtml.join('');
+  }
+
+  function renderPromoBanners() {
+    const section = $('sfBannersSection');
+    const track = $('sfBannersTrack');
+    if (!section || !track) return;
+
+    if (state.activeTemplate === 'classic_clean') {
+      section.style.display = 'none';
+      return;
+    }
+
+    const cfg = getConfig();
+    const shopName = (state.catalog && state.catalog.shopName) || 'Online Store';
+    const items = (state.catalog && Array.isArray(state.catalog.items)) ? state.catalog.items : [];
+    const customBanners = (Array.isArray(cfg.promoBanners) ? cfg.promoBanners : []).filter(function (b) {
+      return b && b.active !== false;
+    });
+
+    let banners = customBanners;
+    if (banners.length === 0) {
+      const discounted = items.filter(function (it) { return it.mrp && it.mrp > it.salePrice; });
+      const maxSavePct = discounted.reduce(function (best, it) {
+        const pct = Math.round(((it.mrp - it.salePrice) / it.mrp) * 100);
+        return pct > best ? pct : best;
+      }, 0);
+
+      banners = [
+        {
+          id: 'auto_welcome',
+          badgeText: maxSavePct > 0 ? ('SAVE UP TO ' + maxSavePct + '%') : 'DIRECT FROM SHOP',
+          title: maxSavePct > 0 ? ('Today\'s Special Deals at ' + shopName) : ('Order Online from ' + shopName),
+          subtitle: cfg.freeDeliveryAbove > 0
+            ? ('Free delivery on orders above ' + formatMoney(cfg.freeDeliveryAbove) + ' · Cash on Delivery & Shop Khata')
+            : 'Browse single items, add to cart in 1 tap, and track live delivery & Khata.',
+          themeColor: 'emerald',
+          imageUrl: '',
+          targetCategory: maxSavePct > 0 ? '__deals__' : 'all',
+          ctaLabel: maxSavePct > 0 ? 'Shop Deals' : 'Browse All'
+        },
+        {
+          id: 'auto_bulk',
+          badgeText: 'FAST ORDERING',
+          title: 'Quick Multi-Item Basket',
+          subtitle: 'Use "Select Items" to tick multiple products or select all items and add them to cart together.',
+          themeColor: 'amber',
+          imageUrl: '',
+          targetCategory: '__bulk__',
+          ctaLabel: 'Select Items'
+        }
+      ];
+    }
+
+    section.style.display = 'block';
+    track.innerHTML = banners.map(function (b) {
+      const theme = ['emerald', 'amber', 'rose', 'indigo', 'slate'].indexOf(b.themeColor) !== -1 ? b.themeColor : 'emerald';
+      const hasImg = Boolean(b.imageUrl);
+      const ctaText = b.ctaLabel || (b.targetCategory && b.targetCategory !== 'all' && b.targetCategory !== '__deals__' && b.targetCategory !== '__bulk__'
+        ? ('Explore ' + b.targetCategory)
+        : 'Order Now');
+      return '<article class="sf-banner-card theme-' + theme + '" data-banner-target="' + escapeHtml(b.targetCategory || 'all') + '">' +
+        (hasImg ? buildStorefrontImgHtml(b.imageUrl, b.title || 'Offer Banner', 'class="sf-banner-bg-img" loading="lazy"') + '<div class="sf-banner-scrim"></div>' : '<i class="fas fa-basket-shopping sf-banner-decor" aria-hidden="true"></i>') +
+        '<div class="sf-banner-content">' +
+          (b.badgeText ? '<span class="sf-banner-badge">' + escapeHtml(b.badgeText) + '</span>' : '') +
+          '<h3 class="sf-banner-title">' + escapeHtml(b.title || 'Special Offer') + '</h3>' +
+          (b.subtitle ? '<p class="sf-banner-sub">' + escapeHtml(b.subtitle) + '</p>' : '') +
+        '</div>' +
+        '<button type="button" class="sf-banner-cta" data-banner-target="' + escapeHtml(b.targetCategory || 'all') + '">' +
+          '<span>' + escapeHtml(ctaText) + '</span><i class="fas fa-arrow-right"></i>' +
+        '</button>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderHotDealsStrip() {
+    const section = $('sfDealsSection');
+    const track = $('sfDealsTrack');
+    const countLbl = $('sfDealsCountLabel');
+    if (!section || !track) return;
+
+    const cfg = getConfig();
+    const items = (state.catalog && Array.isArray(state.catalog.items)) ? state.catalog.items : [];
+    if (cfg.showDealsSection === false || state.activeTemplate === 'classic_clean' || state.searchQuery.trim() !== '') {
+      section.style.display = 'none';
+      return;
+    }
+
+    const dealItems = items.filter(function (it) {
+      return it.inStock && ((it.mrp && it.mrp > it.salePrice) || it.featured === true);
+    }).sort(function (a, b) {
+      const aSave = a.mrp > a.salePrice ? ((a.mrp - a.salePrice) / a.mrp) : 0;
+      const bSave = b.mrp > b.salePrice ? ((b.mrp - b.salePrice) / b.mrp) : 0;
+      return bSave - aSave;
+    }).slice(0, 10);
+
+    if (dealItems.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    section.style.display = 'block';
+    if (countLbl) countLbl.textContent = dealItems.length + ' picks';
+
+    track.innerHTML = dealItems.map(function (it) {
+      const id = escapeHtml(it.id);
+      const name = escapeHtml(it.name);
+      const imgSrc = getItemImageSrc(it, false);
+      const hasSavings = it.mrp && it.mrp > it.salePrice;
+      const savePct = hasSavings ? Math.round(((it.mrp - it.salePrice) / it.mrp) * 100) : 0;
+      const qtyInCart = Number(state.cart[it.id] || 0);
+      const mediaHtml = imgSrc
+        ? buildStorefrontImgHtml(imgSrc, it.name, 'loading="lazy"')
+        : '<i class="fas fa-box-open" style="font-size:24px; color:var(--sf-text-3); opacity:0.5;"></i>';
+
+      return '<article class="sf-deal-card">' +
+        '<div class="sf-deal-media" data-quickview="' + id + '">' +
+          mediaHtml +
+          (savePct > 0
+            ? '<span class="sf-corner-tag">' + savePct + '% Off</span>'
+            : '<span class="sf-corner-tag featured">Deal</span>') +
+        '</div>' +
+        '<div class="sf-deal-body">' +
+          '<h4 class="sf-deal-name" data-quickview="' + id + '">' + name + '</h4>' +
+          '<div class="sf-deal-foot">' +
+            '<div>' +
+              '<div class="sf-price-main sf-mono" style="font-size:14px;">' + escapeHtml(formatMoney(it.salePrice)) + '</div>' +
+              (hasSavings ? '<div class="sf-price-mrp sf-mono" style="font-size:11px;">' + escapeHtml(formatMoney(it.mrp)) + '</div>' : '') +
+            '</div>' +
+            '<button type="button" class="sf-quick-bag-btn" data-cart-inc="' + id + '" aria-label="Add ' + name + ' to cart" title="Add to Cart">' +
+              (qtyInCart > 0 ? '<span class="sf-mono" style="font-size:12px; font-weight:800;">' + qtyInCart + '+</span>' : '<i class="fas fa-shopping-bag"></i>') +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
   function renderCategoryBar() {
     const bar = $('sfCategoryBar');
     const cats = (state.catalog && Array.isArray(state.catalog.categories)) ? state.catalog.categories : [];
     const allCats = ['all'].concat(cats);
 
     bar.innerHTML = allCats.map(function (c) {
-      const active = state.selectedCategory === c ? ' active' : '';
-      const label = c === 'all' ? 'All Items' : c;
+      const active = state.selectedCategory === c && !state.dealsOnly ? ' active' : '';
+      const label = c === 'all' ? 'All Products' : c;
       return '<button type="button" class="sf-cat-btn' + active + '" data-category="' + escapeHtml(c) + '">' + escapeHtml(label) + '</button>';
     }).join('');
+  }
+
+  function syncBulkSelectBar() {
+    const bar = $('sfBulkSelectBar');
+    const toggleBtn = $('btnToggleBulkSelect');
+    const countEl = $('sfBulkSelectedCount');
+    const addBtn = $('btnAddBulkToCart');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('sf-filter-active', state.bulkSelectMode);
+    }
+    if (!bar) return;
+    bar.classList.toggle('visible', state.bulkSelectMode);
+    const ids = Object.keys(state.selectedItemIds).filter(function (k) { return state.selectedItemIds[k]; });
+    if (countEl) countEl.textContent = ids.length + ' selected';
+    if (addBtn) {
+      addBtn.disabled = ids.length === 0;
+      addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> Add ' + (ids.length > 0 ? (ids.length + ' ') : '') + 'Selected to Cart';
+    }
   }
 
   function getFilteredItems(sourceItems) {
     const q = state.searchQuery.trim().toLowerCase();
     const list = (Array.isArray(sourceItems) ? sourceItems : []).filter(function (it) {
+      if (state.dealsOnly) {
+        const isDeal = (it.mrp && it.mrp > it.salePrice) || it.featured === true;
+        if (!isDeal) return false;
+      }
       if (state.selectedCategory !== 'all' && it.category !== state.selectedCategory) return false;
       if (q) {
         const hay = (it.name + ' ' + it.category + ' ' + (it.description || '') + ' ' + (it.sku || '')).toLowerCase();
@@ -559,7 +853,7 @@
     return list;
   }
 
-  function buildProductMarkup(it, forceMode) {
+  function buildProductMarkup(it, forceMode, idx) {
     const mode = forceMode || state.viewMode;
     const id = escapeHtml(it.id);
     const name = escapeHtml(it.name);
@@ -567,10 +861,12 @@
     const unit = escapeHtml(it.unit || 'Pcs');
     const qtyInCart = Number(state.cart[it.id] || 0);
     const isSaved = state.wishlist.indexOf(it.id) !== -1;
+    const isBulkSelected = Boolean(state.bulkSelectMode && state.selectedItemIds[it.id]);
     const showWish = getConfig().wishlistEnabled !== false;
     const imgSrc = getItemImageSrc(it, mode === 'catalog');
     const hasSavings = it.mrp && it.mrp > it.salePrice;
     const savePct = hasSavings ? Math.round(((it.mrp - it.salePrice) / it.mrp) * 100) : 0;
+    const toneClass = 'sf-tone-' + ((Number(idx) || 0) % 4);
 
     const actionHtml = !it.inStock
       ? '<button type="button" class="sf-btn sf-btn-sm" disabled style="width:100%;">Out of Stock</button>'
@@ -580,7 +876,15 @@
               '<span>' + qtyInCart + '</span>' +
               '<button type="button" data-cart-inc="' + id + '" aria-label="Increase quantity">+</button>' +
             '</div>'
-          : '<button type="button" class="sf-btn sf-btn-sm sf-btn-primary" style="width:100%;" data-cart-inc="' + id + '"><i class="fas fa-plus"></i> Add to Cart</button>');
+          : (mode === 'grid' && state.activeTemplate !== 'classic_clean'
+              ? '<div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:6px;">' +
+                  '<div>' +
+                    '<div class="sf-price-main sf-mono">' + escapeHtml(formatMoney(it.salePrice)) + '</div>' +
+                    (hasSavings ? '<div class="sf-price-mrp sf-mono">' + escapeHtml(formatMoney(it.mrp)) + '</div>' : '') +
+                  '</div>' +
+                  '<button type="button" class="sf-quick-bag-btn" data-cart-inc="' + id + '" aria-label="Add ' + name + ' to cart" title="Add to Cart"><i class="fas fa-shopping-bag"></i></button>' +
+                '</div>'
+              : '<button type="button" class="sf-btn sf-btn-sm sf-btn-primary" style="width:100%;" data-cart-inc="' + id + '"><i class="fas fa-plus"></i> Add to Cart</button>'));
 
     // LAYOUT 2: COMPACT LIST VIEW
     if (mode === 'list') {
@@ -588,7 +892,10 @@
         ? buildStorefrontImgHtml(imgSrc, it.name, 'loading="lazy"')
         : '<i class="fas fa-box-open" style="font-size:18px; opacity:0.5;"></i>';
 
-      return '<div class="sf-list-row">' +
+      return '<div class="sf-list-row' + (isBulkSelected ? ' bulk-selected' : '') + '">' +
+        (state.bulkSelectMode && it.inStock
+          ? '<button type="button" class="sf-btn sf-btn-sm" data-bulk-toggle="' + id + '" style="min-width:38px; padding:0; ' + (isBulkSelected ? 'background:var(--sf-accent);color:#fff;border-color:var(--sf-accent);' : '') + '" aria-label="Select item"><i class="fas fa-check"></i></button>'
+          : '') +
         '<div class="sf-list-thumb" data-quickview="' + id + '">' + thumbHtml + '</div>' +
         '<div class="sf-list-info">' +
           '<h3 class="sf-item-name" data-quickview="' + id + '">' + name + '</h3>' +
@@ -620,26 +927,39 @@
       ? '<button type="button" class="sf-wish-btn' + (isSaved ? ' saved' : '') + '" data-wish-toggle="' + id + '" aria-label="Save to Wishlist"><i class="' + (isSaved ? 'fas' : 'far') + ' fa-heart"></i></button>'
       : '';
 
-    return '<article class="sf-card">' +
+    const bulkCheckHtml = (state.bulkSelectMode && it.inStock)
+      ? '<button type="button" class="sf-card-select-check" data-bulk-toggle="' + id + '" aria-label="Select ' + name + '"><i class="fas fa-check"></i></button>'
+      : '';
+
+    const cornerTagHtml = savePct > 0
+      ? '<span class="sf-corner-tag">' + savePct + '% Off</span>'
+      : (it.featured ? '<span class="sf-corner-tag featured">Featured</span>' : '');
+
+    const inlinePriceHandled = mode === 'grid' && state.activeTemplate !== 'classic_clean' && it.inStock && qtyInCart === 0;
+
+    return '<article class="sf-card ' + toneClass + (state.bulkSelectMode ? ' bulk-mode' : '') + (isBulkSelected ? ' bulk-selected' : '') + '">' +
       '<div class="sf-card-media" data-quickview="' + id + '">' +
         mediaHtml +
+        bulkCheckHtml +
+        cornerTagHtml +
         wishBtnHtml +
       '</div>' +
       '<div class="sf-card-body">' +
         '<div class="sf-item-kicker">' +
           '<span>' + cat + '</span><span aria-hidden="true">·</span>' +
           '<span>' + unit + '</span>' +
-          (it.featured ? '<span aria-hidden="true">·</span><span class="sf-status-active">Featured</span>' : '') +
         '</div>' +
         '<h3 class="sf-item-name" data-quickview="' + id + '">' + name + '</h3>' +
         (mode === 'catalog' && it.description
           ? '<p class="sf-item-desc">' + escapeHtml(it.description) + '</p>'
           : '') +
-        '<div class="sf-price-row">' +
-          '<span class="sf-price-main sf-mono">' + escapeHtml(formatMoney(it.salePrice)) + '</span>' +
-          (hasSavings ? '<span class="sf-price-mrp sf-mono">' + escapeHtml(formatMoney(it.mrp)) + '</span>' : '') +
-          (savePct > 0 ? '<span class="sf-price-save">Save ' + savePct + '%</span>' : '') +
-        '</div>' +
+        (inlinePriceHandled
+          ? ''
+          : '<div class="sf-price-row">' +
+              '<span class="sf-price-main sf-mono">' + escapeHtml(formatMoney(it.salePrice)) + '</span>' +
+              (hasSavings ? '<span class="sf-price-mrp sf-mono">' + escapeHtml(formatMoney(it.mrp)) + '</span>' : '') +
+              (savePct > 0 ? '<span class="sf-price-save">Save ' + savePct + '%</span>' : '') +
+            '</div>') +
         '<div class="sf-qty-control">' + actionHtml + '</div>' +
       '</div>' +
     '</article>';
@@ -650,14 +970,68 @@
     if (!state.catalog || !Array.isArray(state.catalog.items)) return;
 
     syncViewSwitcherButtons();
+    syncBulkSelectBar();
+
+    const dealsBtn = $('btnFilterDealsOnly');
+    if (dealsBtn) dealsBtn.classList.toggle('sf-filter-active', state.dealsOnly);
+
+    const headingEl = $('sfCatalogHeading');
+    const countEl = $('sfVisibleItemsCount');
     const list = getFilteredItems(state.catalog.items);
-    if (list.length === 0) {
-      container.innerHTML = '<div class="sf-empty" style="grid-column: 1 / -1;">No items matched your search or category filter.</div>';
+
+    if (headingEl) {
+      headingEl.textContent = state.dealsOnly
+        ? 'Offers & Special Deals'
+        : (state.selectedCategory === 'all' ? 'All Products' : state.selectedCategory);
+    }
+    if (countEl) {
+      countEl.textContent = list.length + (list.length === 1 ? ' item' : ' items');
+    }
+
+    if (state.catalog.items.length === 0) {
+      const shopName = escapeHtml(state.catalog.shopName || 'this shop');
+      const hasWa = Boolean(state.catalog.whatsapp || state.catalog.phone);
+      container.innerHTML =
+        '<div class="sf-panel-card sf-empty" style="grid-column: 1 / -1; padding: 28px 20px;">' +
+          '<i class="fas fa-store" style="font-size: 32px; color: var(--sf-accent); margin-bottom: 10px; display: block;"></i>' +
+          '<div style="font-size: 16px; font-weight: 800; color: var(--sf-text); margin-bottom: 6px;">' + shopName + ' catalog is getting ready</div>' +
+          '<div style="font-size: 13px; color: var(--sf-text-3); max-width: 420px; margin: 0 auto 14px;">No products have been synced to this online store yet. Ask the shop owner to add stock items and click <strong>Sync Catalog Live</strong>.</div>' +
+          (hasWa ? '<button type="button" class="sf-btn sf-btn-primary sf-btn-sm" id="btnEmptyShopWa"><i class="fab fa-whatsapp"></i> Message Shop on WhatsApp</button>' : '') +
+        '</div>';
+      const emptyWaBtn = $('btnEmptyShopWa');
+      if (emptyWaBtn) {
+        emptyWaBtn.addEventListener('click', function () {
+          const waBtn = $('btnContactShopWa');
+          if (waBtn) waBtn.click();
+        });
+      }
       return;
     }
 
-    container.innerHTML = list.map(function (it) {
-      return buildProductMarkup(it, state.viewMode);
+    if (list.length === 0) {
+      container.innerHTML =
+        '<div class="sf-empty" style="grid-column: 1 / -1;">' +
+          '<div style="margin-bottom: 10px;">No items matched your search or filter.</div>' +
+          '<button type="button" class="sf-btn sf-btn-sm" id="btnClearShopFilters"><i class="fas fa-rotate-left"></i> Show All Products</button>' +
+        '</div>';
+      const resetBtn = $('btnClearShopFilters');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          state.searchQuery = '';
+          state.selectedCategory = 'all';
+          state.dealsOnly = false;
+          if ($('sfSearchInput')) $('sfSearchInput').value = '';
+          renderCategoryTiles();
+          renderCategoryBar();
+          renderHotDealsStrip();
+          renderProducts();
+        });
+      }
+      return;
+    }
+
+    container.innerHTML = list.map(function (it, idx) {
+      return buildProductMarkup(it, state.viewMode, idx);
     }).join('');
   }
 
@@ -673,32 +1047,42 @@
     }
     const imgSrc = getItemImageSrc(item, true);
     const hasSavings = item.mrp && item.mrp > item.salePrice;
+    const savePct = hasSavings ? Math.round(((item.mrp - item.salePrice) / item.mrp) * 100) : 0;
     const isSaved = state.wishlist.indexOf(item.id) !== -1;
     const qtyInCart = Number(state.cart[item.id] || 0);
 
-    $('qvTitle').textContent = item.name;
+    $('qvTitle').textContent = 'Product Details';
     $('qvBody').innerHTML =
-      '<div style="width:100%; aspect-ratio:4/3; border-radius:10px; overflow:hidden; background:var(--sf-muted); border:1px solid var(--sf-border); margin-bottom:14px; display:flex; align-items:center; justify-content:center;">' +
+      '<div style="position:relative; width:100%; aspect-ratio:4/3; border-radius:14px; overflow:hidden; background:var(--sf-muted); border:1px solid var(--sf-border); margin-bottom:14px; display:flex; align-items:center; justify-content:center;">' +
         (imgSrc
           ? buildStorefrontImgHtml(imgSrc, item.name, 'style="width:100%;height:100%;object-fit:contain;background:#fff;"')
           : '<div class="sf-media-fallback"><i class="fas fa-box-open" style="font-size:34px; opacity:0.45;"></i><span>No product photo available</span></div>') +
+        (savePct > 0 ? '<span class="sf-corner-tag" style="font-size:12px; padding:4px 10px;">' + savePct + '% Off</span>' : '') +
       '</div>' +
-      '<div class="sf-item-kicker" style="margin-bottom:6px;">' +
-        '<span>' + escapeHtml(item.category || 'General') + '</span><span aria-hidden="true">·</span>' +
-        '<span>' + escapeHtml(item.unit || 'Pcs') + '</span><span aria-hidden="true">·</span>' +
-        '<span class="' + (item.inStock ? 'sf-status-active' : 'sf-status-blocked') + '">' + escapeHtml(item.availableQtyLabel || '') + '</span>' +
+      '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">' +
+        '<div style="min-width:0;">' +
+          '<h4 class="sf-display" style="font-size:19px; font-weight:800; line-height:1.25;">' + escapeHtml(item.name) + '</h4>' +
+          '<div style="font-size:12.5px; color:var(--sf-text-3); margin-top:2px;">' + escapeHtml((state.catalog && state.catalog.shopName) || 'Shop') + '</div>' +
+        '</div>' +
+        '<div style="text-align:right; flex-shrink:0;">' +
+          '<div class="sf-qv-price-chip sf-mono">' + escapeHtml(formatMoney(item.salePrice)) + '</div>' +
+          (hasSavings ? '<div class="sf-price-mrp sf-mono" style="margin-top:3px;">' + escapeHtml(formatMoney(item.mrp)) + '</div>' : '') +
+        '</div>' +
       '</div>' +
-      (item.description ? '<p style="font-size:14px; color:var(--sf-text-2); margin:0 0 12px;">' + escapeHtml(item.description) + '</p>' : '') +
-      '<div class="sf-price-row" style="margin-bottom:16px;">' +
-        '<span class="sf-mono" style="font-size:22px; font-weight:800;">' + escapeHtml(formatMoney(item.salePrice)) + '</span>' +
-        (hasSavings ? '<span class="sf-price-mrp sf-mono" style="font-size:14px;">' + escapeHtml(formatMoney(item.mrp)) + '</span>' : '') +
+      '<div class="sf-qv-specs">' +
+        '<div><div class="sf-qv-spec-lbl">Category</div><div class="sf-qv-spec-val">' + escapeHtml(item.category || 'General') + '</div></div>' +
+        '<div><div class="sf-qv-spec-lbl">Pack / Unit</div><div class="sf-qv-spec-val">' + escapeHtml(item.unit || 'Pcs') + '</div></div>' +
+        '<div><div class="sf-qv-spec-lbl">Availability</div><div class="sf-qv-spec-val ' + (item.inStock ? 'sf-status-active' : 'sf-status-blocked') + '">' + escapeHtml(item.availableQtyLabel || (item.inStock ? 'In Stock' : 'Out of Stock')) + '</div></div>' +
       '</div>' +
-      '<div style="display:flex; gap:10px;">' +
+      (item.description
+        ? '<div style="margin-bottom:16px;"><div style="font-size:12px; font-weight:700; color:var(--sf-text-3); margin-bottom:4px;">Description</div><p style="font-size:13.5px; color:var(--sf-text-2); margin:0; line-height:1.5;">' + escapeHtml(item.description) + '</p></div>'
+        : '') +
+      '<div style="display:flex; gap:10px; align-items:center;">' +
         (getConfig().wishlistEnabled !== false
-          ? '<button type="button" class="sf-btn" id="qvWishBtn"><i class="' + (isSaved ? 'fas' : 'far') + ' fa-heart" style="' + (isSaved ? 'color:#dc2626;' : '') + '"></i> ' + (isSaved ? 'Saved' : 'Wishlist') + '</button>'
+          ? '<button type="button" class="sf-btn" id="qvWishBtn" aria-label="Save to wishlist"><i class="' + (isSaved ? 'fas' : 'far') + ' fa-heart" style="' + (isSaved ? 'color:#dc2626;' : '') + '"></i></button>'
           : '') +
-        '<button type="button" class="sf-btn sf-btn-primary" style="flex:1;" id="qvAddBtn"' + (!item.inStock ? ' disabled' : '') + '>' +
-          '<i class="fas fa-cart-plus"></i> ' + (!item.inStock ? 'Out of Stock' : (qtyInCart > 0 ? 'Add Another (' + qtyInCart + ' in Cart)' : 'Add to Cart')) +
+        '<button type="button" class="sf-btn sf-btn-primary" style="flex:1; min-height:46px; border-radius:999px; font-size:14px;" id="qvAddBtn"' + (!item.inStock ? ' disabled' : '') + '>' +
+          '<i class="fas fa-shopping-bag"></i> ' + (!item.inStock ? 'Out of Stock' : (qtyInCart > 0 ? 'Add Another (' + qtyInCart + ' in Cart)' : 'Add to Cart · ' + formatMoney(item.salePrice))) +
         '</button>' +
       '</div>';
 
@@ -1759,9 +2143,10 @@
     });
     $('btnPlaceOnlineOrder').addEventListener('click', handlePlaceOnlineOrder);
 
-    // Search, Sort, Category, 3-View Switcher
+    // Search, Sort, Category Tiles, Promo Banners, Hot Deals, Bulk Multi-Select, 3-View Switcher
     $('sfSearchInput').addEventListener('input', function (e) {
       state.searchQuery = e.target.value || '';
+      renderHotDealsStrip();
       renderProducts();
     });
     $('sfSortSelect').addEventListener('change', function (e) {
@@ -1772,9 +2157,114 @@
       const btn = e.target.closest('[data-category]');
       if (!btn) return;
       state.selectedCategory = btn.dataset.category;
+      state.dealsOnly = false;
+      renderCategoryTiles();
       renderCategoryBar();
       renderProducts();
     });
+    if ($('sfCategoryTilesGrid')) {
+      $('sfCategoryTilesGrid').addEventListener('click', function (e) {
+        const tile = e.target.closest('[data-tile-category]');
+        if (!tile) return;
+        state.selectedCategory = tile.dataset.tileCategory || 'all';
+        state.dealsOnly = false;
+        renderCategoryTiles();
+        renderCategoryBar();
+        renderProducts();
+      });
+    }
+    if ($('btnToggleAllCategories')) {
+      $('btnToggleAllCategories').addEventListener('click', function () {
+        state.showAllCategoryTiles = !state.showAllCategoryTiles;
+        renderCategoryTiles();
+      });
+    }
+    if ($('sfBannersTrack')) {
+      $('sfBannersTrack').addEventListener('click', function (e) {
+        const el = e.target.closest('[data-banner-target]');
+        if (!el) return;
+        const target = el.dataset.bannerTarget || 'all';
+        if (target === '__deals__') {
+          state.dealsOnly = true;
+          state.selectedCategory = 'all';
+        } else if (target === '__bulk__') {
+          state.bulkSelectMode = true;
+        } else {
+          state.dealsOnly = false;
+          state.selectedCategory = target;
+        }
+        renderCategoryTiles();
+        renderCategoryBar();
+        renderProducts();
+        const catalogEl = $('sfCatalogHeading');
+        if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if ($('btnFilterDealsOnly')) {
+      $('btnFilterDealsOnly').addEventListener('click', function () {
+        state.dealsOnly = !state.dealsOnly;
+        if (state.dealsOnly) state.selectedCategory = 'all';
+        renderCategoryTiles();
+        renderCategoryBar();
+        renderProducts();
+      });
+    }
+    if ($('btnViewAllDeals')) {
+      $('btnViewAllDeals').addEventListener('click', function () {
+        state.dealsOnly = true;
+        state.selectedCategory = 'all';
+        renderCategoryTiles();
+        renderCategoryBar();
+        renderProducts();
+        const catalogEl = $('sfCatalogHeading');
+        if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if ($('btnToggleBulkSelect')) {
+      $('btnToggleBulkSelect').addEventListener('click', function () {
+        state.bulkSelectMode = !state.bulkSelectMode;
+        if (!state.bulkSelectMode) state.selectedItemIds = {};
+        renderProducts();
+      });
+    }
+    if ($('btnSelectAllVisible')) {
+      $('btnSelectAllVisible').addEventListener('click', function () {
+        const visible = getFilteredItems((state.catalog && state.catalog.items) || []);
+        visible.forEach(function (it) {
+          if (it.inStock) state.selectedItemIds[it.id] = true;
+        });
+        renderProducts();
+        showToast('Selected all available products');
+      });
+    }
+    if ($('btnClearBulkSelect')) {
+      $('btnClearBulkSelect').addEventListener('click', function () {
+        state.selectedItemIds = {};
+        renderProducts();
+      });
+    }
+    if ($('btnAddBulkToCart')) {
+      $('btnAddBulkToCart').addEventListener('click', function () {
+        const ids = Object.keys(state.selectedItemIds).filter(function (k) { return state.selectedItemIds[k]; });
+        let added = 0;
+        ids.forEach(function (itemId) {
+          const item = state.catalogItemsMap[itemId];
+          if (item && item.inStock) {
+            state.cart[itemId] = (state.cart[itemId] || 0) + 1;
+            added += 1;
+          }
+        });
+        state.selectedItemIds = {};
+        state.bulkSelectMode = false;
+        saveLocalCart();
+        renderHotDealsStrip();
+        renderProducts();
+        if (added > 0) {
+          showToast('Added ' + added + ' selected items to cart');
+          openCartDrawer();
+        }
+      });
+    }
     $('sfViewSwitcher').addEventListener('click', function (e) {
       const btn = e.target.closest('[data-view-mode]');
       if (!btn || getConfig().allowViewSwitch === false) return;
@@ -1792,8 +2282,16 @@
       }
     });
 
-    // Delegated Product, Wishlist & Cart interactions
+    // Delegated Product, Wishlist, Bulk Select & Cart interactions
     function handleDelegatedCatalogClick(e) {
+      const bulkBtn = e.target.closest('[data-bulk-toggle]');
+      if (bulkBtn) {
+        e.stopPropagation();
+        const bid = bulkBtn.dataset.bulkToggle;
+        state.selectedItemIds[bid] = !state.selectedItemIds[bid];
+        renderProducts();
+        return;
+      }
       const incBtn = e.target.closest('[data-cart-inc]');
       if (incBtn) {
         const id = incBtn.dataset.cartInc;
@@ -1814,11 +2312,18 @@
       }
       const qvEl = e.target.closest('[data-quickview]');
       if (qvEl) {
+        if (state.bulkSelectMode && state.catalogItemsMap[qvEl.dataset.quickview] && state.catalogItemsMap[qvEl.dataset.quickview].inStock) {
+          const bid = qvEl.dataset.quickview;
+          state.selectedItemIds[bid] = !state.selectedItemIds[bid];
+          renderProducts();
+          return;
+        }
         openProductQuickView(qvEl.dataset.quickview);
       }
     }
 
     $('sfProductsContainer').addEventListener('click', handleDelegatedCatalogClick);
+    if ($('sfDealsTrack')) $('sfDealsTrack').addEventListener('click', handleDelegatedCatalogClick);
     $('sfWishlistContainer').addEventListener('click', handleDelegatedCatalogClick);
     $('sfCartItemsBody').addEventListener('click', handleDelegatedCatalogClick);
 
@@ -2275,6 +2780,12 @@
 
   const urlParams = new URLSearchParams(window.location.search);
   const queryShop = urlParams.get('shop') || urlParams.get('agency') || '';
+  const previewTpl = String(urlParams.get('preview_template') || '').trim().toLowerCase();
+  if (previewTpl && Engine.ALLOWED_STORE_TEMPLATES && Engine.ALLOWED_STORE_TEMPLATES.includes(previewTpl)) {
+    state.previewTemplateParam = previewTpl;
+    state.activeTemplate = previewTpl;
+    document.body.setAttribute('data-store-template', previewTpl);
+  }
   const initialShop = queryShop || localStorage.getItem(LAST_SHOP_KEY) || '';
 
   if (initialShop) {

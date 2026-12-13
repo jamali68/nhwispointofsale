@@ -210,6 +210,7 @@ window.EASYBILL_VERSION = window.EASYBILL_VERSION || (function() { try { return 
                 { icon: 'fa-server', text: 'Cloud Quota & Usage <span class="ur-sub">(فائر بیس و نیٹلی فائی رپورٹ)</span>', url: 'admin.html#tabCloudQuota', roles: ['super-admin'] },
                 { icon: 'fa-trophy', text: 'Store Intelligence & Rankings <span class="ur-sub">(رینکنگ و کارکردگی)</span>', url: 'admin.html#tabLeaderboard', roles: ['super-admin'] },
                 { icon: 'fa-building', text: 'Client Stores & Governance <span class="ur-sub">(تمام رجسٹرڈ دکانیں)</span>', url: 'admin.html#tabAgencies', roles: ['super-admin'] },
+                { icon: 'fa-palette', text: 'Store Templates <span class="ur-sub">(اسٹور ٹیمپلیٹس)</span>', url: 'admin.html#tabStoreTemplates', roles: ['super-admin'] },
                 { icon: 'fa-cubes', text: 'Customizable Packages <span class="ur-sub">(پیکیجز و کسٹمائزیشن)</span>', url: 'admin.html#tabPackages', roles: ['super-admin'] },
                 { icon: 'fa-inbox', text: 'Upgrade Requests <span class="ur-sub">(پیکیج اپ گریڈ درخواستیں)</span>', url: 'admin.html#tabRequests', roles: ['super-admin'] },
                 { icon: 'fa-plus-circle', text: 'Register New Store <span class="ur-sub">(نئی دکان رجسٹریشن)</span>', url: 'admin.html#tabCreateAgency', roles: ['super-admin'] },

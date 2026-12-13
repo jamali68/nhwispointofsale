@@ -306,10 +306,18 @@ export function buildPublicShopCatalog(agency, stockItems = [], options = {}) {
     (options.storefrontConfig && typeof options.storefrontConfig === 'object' ? options.storefrontConfig : null) ||
     (agencyObj.portalConfig && typeof agencyObj.portalConfig === 'object' ? agencyObj.portalConfig : {});
 
+  const rawBanners = options.promoBanners !== undefined ? options.promoBanners : existingCfg.promoBanners;
+
   const storefrontConfig = {
+    storeTemplate: normalizeStoreTemplate(options.storeTemplate ?? existingCfg.storeTemplate ?? 'fresh_market_pro'),
     defaultViewMode: normalizeViewMode(options.defaultViewMode ?? existingCfg.defaultViewMode ?? 'grid'),
     allowViewSwitch: (options.allowViewSwitch ?? existingCfg.allowViewSwitch) !== false,
     announcement: sanitizeText(options.announcement ?? existingCfg.announcement ?? '', 160),
+    heroTitle: sanitizeText(options.heroTitle ?? existingCfg.heroTitle ?? '', 80),
+    heroSubtitle: sanitizeText(options.heroSubtitle ?? existingCfg.heroSubtitle ?? '', 140),
+    promoBanners: sanitizePromoBanners(rawBanners),
+    showCategoryTiles: (options.showCategoryTiles ?? existingCfg.showCategoryTiles) !== false,
+    showDealsSection: (options.showDealsSection ?? existingCfg.showDealsSection) !== false,
     minOrderAmount: Math.max(0, roundMoney(options.minOrderAmount ?? existingCfg.minOrderAmount ?? 0)),
     deliveryFee: Math.max(0, roundMoney(options.deliveryFee ?? existingCfg.deliveryFee ?? 0)),
     freeDeliveryAbove: Math.max(0, roundMoney(options.freeDeliveryAbove ?? existingCfg.freeDeliveryAbove ?? 0)),
@@ -417,6 +425,108 @@ export function normalizeExternalImageUrl(rawUrl, options = {}) {
  */
 export function sanitizeSafeImageUrl(rawUrl) {
   return normalizeExternalImageUrl(rawUrl).url;
+}
+
+const ALLOWED_BANNER_THEMES = Object.freeze(['emerald', 'amber', 'rose', 'indigo', 'slate']);
+
+/**
+ * Extensible Super Admin Storefront Template Registry.
+ * Add future store templates here — Super Admin gallery and Customer Portal auto-inherit them.
+ */
+export const STORE_TEMPLATES = Object.freeze([
+  Object.freeze({
+    id: 'fresh_market_pro',
+    code: 'TPL-01',
+    name: 'Fresh Market Pro',
+    nameUr: 'فریش مارکیٹ پرو (جدید اسٹور)',
+    category: 'Grocery, Super Mart & Retail',
+    accentColor: '#059669',
+    description: 'Emerald hero banner, All Products & visual pastel category tiles, swipeable promo banners, hot deals strip, single-item cards, and multi-select bulk add to cart.',
+    descriptionUr: 'ایمرلڈ ہیرو ہیڈر، آل پروڈکٹس اور کلرفل کیٹیگری ٹائلز، پرومو بینرز، آفرز و ڈیلز اور سنگل آئٹم کارڈز۔',
+    features: Object.freeze([
+      'Emerald Hero + Pill Search',
+      'All Products & Visual Category Tiles',
+      'Swipeable Promo Banners',
+      'Hot Deals & Offers Strip',
+      'Multi-Select / Bulk Add to Cart'
+    ]),
+    defaultHeroTitle: 'Find Your Daily Essentials'
+  }),
+  Object.freeze({
+    id: 'classic_clean',
+    code: 'TPL-02',
+    name: 'Classic Clean',
+    nameUr: 'کلاسک کلین (سادہ اور تیز)',
+    category: 'Wholesale, Kiryana & Fast Reorder',
+    accentColor: '#0f172a',
+    description: 'Clean minimal white header, compact category chips, fast grid/list/showcase browsing, and zero-distraction quick checkout.',
+    descriptionUr: 'سادہ سفید ہیڈر، تیز کیٹیگری بٹنز، گرڈ/لسٹ ویو اور فوری آرڈرنگ۔',
+    features: Object.freeze([
+      'Clean Minimal White Header',
+      'Compact Category Chips',
+      'Fast Grid, List & Showcase Modes',
+      'Multi-Select / Bulk Add to Cart'
+    ]),
+    defaultHeroTitle: 'Shop Online & Order Direct'
+  })
+]);
+
+export const ALLOWED_STORE_TEMPLATES = Object.freeze(STORE_TEMPLATES.map((t) => t.id));
+
+/**
+ * Normalize a store template ID against the registered allowlist.
+ * @param {unknown} rawId
+ * @param {string} [fallback='fresh_market_pro']
+ * @returns {string}
+ */
+export function normalizeStoreTemplate(rawId, fallback = 'fresh_market_pro') {
+  const clean = String(rawId || '').trim().toLowerCase();
+  if (ALLOWED_STORE_TEMPLATES.includes(clean)) return clean;
+  return ALLOWED_STORE_TEMPLATES.includes(fallback) ? fallback : 'fresh_market_pro';
+}
+
+/**
+ * Look up a store template definition by ID (defaults to Fresh Market Pro).
+ * @param {unknown} rawId
+ * @returns {object}
+ */
+export function getStoreTemplateById(rawId) {
+  const id = normalizeStoreTemplate(rawId);
+  return STORE_TEMPLATES.find((t) => t.id === id) || STORE_TEMPLATES[0];
+}
+
+/**
+ * Sanitize up to 5 storefront promotional banners (zero-quota Google Drive or HTTPS images,
+ * theme color allowlist, category filter shortcut, and XSS-safe copy).
+ * @param {unknown} rawBanners
+ * @returns {Array<object>}
+ */
+export function sanitizePromoBanners(rawBanners) {
+  if (!Array.isArray(rawBanners)) return [];
+  const out = [];
+  for (let i = 0; i < rawBanners.length && out.length < 5; i++) {
+    const b = rawBanners[i];
+    if (!b || typeof b !== 'object') continue;
+    const title = sanitizeText(b.title || '', 72);
+    const subtitle = sanitizeText(b.subtitle || '', 120);
+    const badgeText = sanitizeText(b.badgeText || b.badge || '', 28);
+    const rawImg = sanitizeSafeImageUrl(b.imageUrl || '');
+    const imageUrl = rawImg.startsWith('data:') && rawImg.length > 2048 ? '' : rawImg;
+    if (!title && !imageUrl) continue;
+    const rawTheme = String(b.themeColor || b.theme || 'emerald').trim().toLowerCase();
+    const themeColor = ALLOWED_BANNER_THEMES.includes(rawTheme) ? rawTheme : 'emerald';
+    out.push({
+      id: sanitizeText(b.id || `banner_${out.length + 1}`, 48) || `banner_${out.length + 1}`,
+      title: title || 'Special Offer',
+      subtitle,
+      badgeText,
+      imageUrl,
+      themeColor,
+      targetCategory: sanitizeText(b.targetCategory || '', 60),
+      active: b.active !== false
+    });
+  }
+  return out;
 }
 
 /**
@@ -1191,6 +1301,12 @@ export function buildCatalogRollbackSnapshot(params = {}) {
     currency: sanitizeText(rawCfg.currency || 'Rs', 12) || 'Rs',
     welcomeMessage: sanitizeText(rawCfg.welcomeMessage || '', 260),
     announcementBanner: sanitizeText(rawCfg.announcementBanner || '', 240),
+    storeTemplate: normalizeStoreTemplate(rawCfg.storeTemplate || 'fresh_market_pro'),
+    heroTitle: sanitizeText(rawCfg.heroTitle || '', 80),
+    heroSubtitle: sanitizeText(rawCfg.heroSubtitle || '', 140),
+    promoBanners: sanitizePromoBanners(rawCfg.promoBanners),
+    showCategoryTiles: rawCfg.showCategoryTiles !== false,
+    showDealsSection: rawCfg.showDealsSection !== false,
     defaultViewMode: normalizeViewMode(rawCfg.defaultViewMode || 'grid'),
     allowGuestBrowse: rawCfg.allowGuestBrowse !== false,
     showStockQty: rawCfg.showStockQty === true,

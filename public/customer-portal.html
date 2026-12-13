@@ -233,28 +233,154 @@
       color: var(--sf-amber);
     }
 
-    /* Shop Info Hero Strip */
+    /* Storefront Emerald Hero Banner */
     .sf-shop-strip {
-      background: var(--sf-surface);
-      border: 1px solid var(--sf-border);
-      border-radius: var(--sf-radius);
-      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #067a3b 0%, #059669 58%, #047857 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 20px 22px;
       margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      box-shadow: 0 10px 26px rgba(5, 150, 105, 0.18);
     }
-
+    .sf-shop-strip::after {
+      content: '';
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
+      pointer-events: none;
+    }
+    .sf-shop-strip > * { position: relative; z-index: 1; }
+    .sf-hero-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(236, 253, 245, 0.92);
+      letter-spacing: 0.01em;
+      margin-bottom: 3px;
+    }
+    .sf-hero-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
     .sf-shop-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 13px;
+      color: rgba(236, 253, 245, 0.9);
+      margin-top: 6px;
+    }
+    .sf-shop-strip .sf-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      backdrop-filter: blur(6px);
+    }
+    .sf-shop-strip .sf-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .sf-shop-strip .sf-btn-primary {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #047857;
+    }
+    .sf-shop-strip .sf-btn-primary:hover {
+      background: #ecfdf5;
+    }
+    .sf-shop-strip .sf-account-pill {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(255, 255, 255, 0.95);
+      color: #064e3b;
+    }
+
+    /* Template TPL-02: Classic Clean Overrides */
+    body[data-store-template="classic_clean"] .sf-shop-strip {
+      background: var(--sf-surface);
+      color: var(--sf-text);
+      border: 1px solid var(--sf-border);
+      border-radius: var(--sf-radius);
+      box-shadow: none;
+    }
+    body[data-store-template="classic_clean"] .sf-shop-strip::after {
+      display: none;
+    }
+    body[data-store-template="classic_clean"] .sf-hero-eyebrow {
       color: var(--sf-text-3);
-      margin-top: 4px;
+    }
+    body[data-store-template="classic_clean"] .sf-hero-headline {
+      color: var(--sf-text);
+    }
+    body[data-store-template="classic_clean"] .sf-shop-meta {
+      color: var(--sf-text-3);
+    }
+    body[data-store-template="classic_clean"] .sf-shop-strip .sf-btn {
+      background: var(--sf-surface);
+      border-color: var(--sf-border);
+      color: var(--sf-text);
+    }
+    body[data-store-template="classic_clean"] .sf-shop-strip .sf-btn-primary {
+      background: var(--sf-accent);
+      border-color: var(--sf-accent);
+      color: #ffffff;
+    }
+    body[data-store-template="classic_clean"] .sf-cat-tiles-section,
+    body[data-store-template="classic_clean"] .sf-banners-section,
+    body[data-store-template="classic_clean"] .sf-deals-section {
+      display: none !important;
+    }
+    body[data-store-template="classic_clean"] .sf-card .sf-card-media {
+      background: var(--sf-muted) !important;
+    }
+
+    /* Product Details Modal Info Grid */
+    .sf-qv-specs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--sf-muted);
+      border: 1px solid var(--sf-border);
+    }
+    .sf-qv-spec-lbl {
+      font-size: 11px;
+      color: var(--sf-text-3);
+    }
+    .sf-qv-spec-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sf-text);
+      margin-top: 2px;
+    }
+    .sf-qv-price-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--sf-accent-soft);
+      color: var(--sf-accent);
+      font-weight: 800;
+      font-size: 17px;
+      white-space: nowrap;
     }
 
     .sf-actions-inline {
@@ -429,26 +555,442 @@
     }
 
     /* ================================================================ */
+    /* FIRST SCREEN: VISUAL CATEGORIES, PROMO BANNERS & DEALS STRIP     */
+    /* ================================================================ */
+    .sf-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+    }
+    .sf-section-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--sf-text);
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .sf-section-count {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--sf-text-3);
+      font-family: 'DM Sans', sans-serif;
+    }
+    .sf-text-action {
+      background: transparent;
+      border: none;
+      color: var(--sf-accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 4px;
+      min-height: 36px;
+      white-space: nowrap;
+    }
+    .sf-text-action:hover { text-decoration: underline; }
+
+    /* Visual Category Tiles (4-col Mobile / 6-col Desktop) */
+    .sf-cat-tiles-section {
+      margin-bottom: 20px;
+    }
+    .sf-cat-tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .sf-cat-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      padding: 4px;
+      cursor: pointer;
+      color: var(--sf-text);
+      text-align: center;
+      transition: transform 0.14s ease;
+    }
+    .sf-cat-tile:hover { transform: translateY(-2px); }
+    .sf-cat-tile-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      background: var(--sf-muted);
+      border: 2px solid transparent;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .sf-cat-tile.tone-all .sf-cat-tile-box { background: #dcfce7; color: #047857; }
+    .sf-cat-tile.tone-0 .sf-cat-tile-box { background: #ffe4e6; color: #be123c; }
+    .sf-cat-tile.tone-1 .sf-cat-tile-box { background: #fef3c7; color: #b45309; }
+    .sf-cat-tile.tone-2 .sf-cat-tile-box { background: #dcfce7; color: #15803d; }
+    .sf-cat-tile.tone-3 .sf-cat-tile-box { background: #e0f2fe; color: #0369a1; }
+    .sf-cat-tile.tone-4 .sf-cat-tile-box { background: #ffedd5; color: #c2410c; }
+    .sf-cat-tile.tone-5 .sf-cat-tile-box { background: #ede9fe; color: #6d28d9; }
+
+    body.dark-mode .sf-cat-tile .sf-cat-tile-box,
+    html.dark .sf-cat-tile .sf-cat-tile-box,
+    [data-theme="dark"] .sf-cat-tile .sf-cat-tile-box {
+      background: #1e293b;
+      color: #34d399;
+      border-color: #334155;
+    }
+
+    .sf-cat-tile.active .sf-cat-tile-box {
+      border-color: var(--sf-accent);
+      box-shadow: 0 0 0 3px var(--sf-accent-soft);
+    }
+    .sf-cat-tile-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sf-cat-tile-icon {
+      font-size: 24px;
+    }
+    .sf-cat-tile-count {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+    .sf-cat-tile-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--sf-text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sf-cat-tile.active .sf-cat-tile-name {
+      color: var(--sf-accent);
+    }
+
+    /* Swipeable Promo Banners Carousel */
+    .sf-banners-section {
+      margin-bottom: 22px;
+    }
+    .sf-banners-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .sf-banners-track::-webkit-scrollbar { display: none; }
+    .sf-banner-card {
+      position: relative;
+      flex: 0 0 88%;
+      min-height: 144px;
+      border-radius: 18px;
+      overflow: hidden;
+      scroll-snap-align: start;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+    @media (min-width: 721px) {
+      .sf-banner-card { flex: 0 0 calc(50% - 7px); min-height: 158px; }
+    }
+    .sf-banner-card:hover { transform: translateY(-2px); }
+    .sf-banner-card.theme-emerald { background: linear-gradient(135deg, #065f46 0%, #059669 65%, #10b981 100%); }
+    .sf-banner-card.theme-amber { background: linear-gradient(135deg, #92400e 0%, #d97706 65%, #f59e0b 100%); }
+    .sf-banner-card.theme-rose { background: linear-gradient(135deg, #9f1239 0%, #e11d48 65%, #fb7185 100%); }
+    .sf-banner-card.theme-indigo { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 65%, #3b82f6 100%); }
+    .sf-banner-card.theme-slate { background: linear-gradient(135deg, #0f172a 0%, #334155 100%); }
+
+    .sf-banner-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .sf-banner-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(15, 23, 42, 0.84) 0%, rgba(15, 23, 42, 0.56) 55%, rgba(15, 23, 42, 0.18) 100%);
+      z-index: 1;
+    }
+    .sf-banner-content {
+      position: relative;
+      z-index: 2;
+      max-width: 78%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sf-banner-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+    .sf-banner-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 0;
+      color: #ffffff;
+    }
+    .sf-banner-sub {
+      font-size: 12.5px;
+      color: rgba(248, 250, 252, 0.92);
+      margin: 0;
+      line-height: 1.35;
+    }
+    .sf-banner-cta {
+      position: relative;
+      z-index: 2;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: none;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sf-banner-decor {
+      position: absolute;
+      right: 16px;
+      bottom: 12px;
+      font-size: 62px;
+      color: rgba(255, 255, 255, 0.14);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Hot Deals & Special Offers Horizontal Strip */
+    .sf-deals-section {
+      margin-bottom: 22px;
+    }
+    .sf-deals-track {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .sf-deals-track::-webkit-scrollbar { display: none; }
+    .sf-deal-card {
+      flex: 0 0 166px;
+      scroll-snap-align: start;
+      background: var(--sf-surface);
+      border: 1px solid var(--sf-border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .sf-deal-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--sf-accent);
+    }
+    .sf-deal-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #ecfdf5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    body.dark-mode .sf-deal-media,
+    html.dark .sf-deal-media,
+    [data-theme="dark"] .sf-deal-media {
+      background: #0f172a;
+    }
+    .sf-deal-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .sf-deal-body {
+      padding: 10px 11px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .sf-deal-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sf-text);
+      margin: 0;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .sf-deal-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Quick-Add Circular Basket Button (Mockup Inspired) */
+    .sf-quick-bag-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background-color 0.14s ease;
+    }
+    .sf-quick-bag-btn:hover { background: var(--sf-accent); }
+    .sf-quick-bag-btn:active { transform: scale(0.92); }
+    body.dark-mode .sf-quick-bag-btn,
+    html.dark .sf-quick-bag-btn,
+    [data-theme="dark"] .sf-quick-bag-btn {
+      background: var(--sf-accent);
+      color: #ffffff;
+    }
+
+    /* Multi-Select / Bulk Select All Products Bar */
+    .sf-bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      background: var(--sf-accent-soft);
+      border: 1px solid var(--sf-accent);
+    }
+    .sf-bulk-bar.visible { display: flex; }
+
+    .sf-card-select-check {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--sf-border);
+      background: rgba(255, 255, 255, 0.96);
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .sf-card.bulk-selected {
+      border-color: var(--sf-accent);
+      box-shadow: 0 0 0 2px var(--sf-accent-soft);
+    }
+    .sf-card.bulk-selected .sf-card-select-check {
+      background: var(--sf-accent);
+      border-color: var(--sf-accent);
+      color: #ffffff;
+    }
+
+    .sf-corner-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .sf-corner-tag.featured {
+      background: #059669;
+    }
+    .sf-card.bulk-mode .sf-corner-tag {
+      left: 44px;
+    }
+
+    /* Filter button active state */
+    .sf-btn.sf-filter-active {
+      background: var(--sf-accent-soft);
+      border-color: var(--sf-accent);
+      color: var(--sf-accent);
+    }
+
+    /* ================================================================ */
     /* PRODUCT LAYOUT 1: CARD GRID (3-col Desktop / 2-col Mobile)       */
     /* ================================================================ */
     .sf-products-grid.mode-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
+      gap: 16px;
     }
 
     .sf-card {
       background: var(--sf-surface);
       border: 1px solid var(--sf-border);
-      border-radius: var(--sf-radius);
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .sf-card:hover {
       transform: translateY(-2px);
       border-color: #cbd5e1;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
     }
 
     .sf-card-media {
@@ -462,6 +1004,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .sf-card.sf-tone-0 .sf-card-media { background: #ecfdf5; }
+    .sf-card.sf-tone-1 .sf-card-media { background: #fffbeb; }
+    .sf-card.sf-tone-2 .sf-card-media { background: #fff1f2; }
+    .sf-card.sf-tone-3 .sf-card-media { background: #f0f9ff; }
+    body.dark-mode .sf-card .sf-card-media,
+    html.dark .sf-card .sf-card-media,
+    [data-theme="dark"] .sf-card .sf-card-media {
+      background: #0f172a;
     }
     .sf-card-media img {
       width: 100%;
@@ -1169,7 +1720,13 @@
       .sf-topbar { padding: 0 14px; height: 54px; gap: 12px; }
       .sf-nav-links { display: none; }
       .sf-mobile-nav { display: grid; }
-      .sf-container { padding: 14px 12px 80px; }
+      .sf-container { padding: 14px 12px 84px; }
+      .sf-shop-strip { padding: 16px 16px; border-radius: 18px; }
+      .sf-cat-tiles-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .sf-products-grid.mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+      .sf-card-body { padding: 10px 11px 12px; gap: 6px; }
+      .sf-item-name { font-size: 13.5px; }
+      .sf-price-main { font-size: 14.5px; }
       .sf-form-grid { grid-template-columns: 1fr; }
       .sf-list-row { flex-wrap: wrap; }
       .sf-list-actions { width: 100%; justify-content: space-between; }
@@ -1256,10 +1813,11 @@
     <!-- Status Warnings (Blocked Account / Paused Ordering / Missing Shop Link) -->
     <div class="sf-alert-banner" id="sfAlertBanner" role="alert"></div>
 
-    <!-- Shop Identity & Quick Account Bar -->
+    <!-- Shop Identity & Emerald Storefront Hero -->
     <section class="sf-shop-strip" id="sfShopStrip">
       <div>
-        <h1 class="sf-display" style="font-size: 22px; font-weight: 800;" id="sfHeroShopName">Welcome to Online Store</h1>
+        <div class="sf-hero-eyebrow" id="sfHeroShopName">Welcome to Online Store</div>
+        <h1 class="sf-hero-headline" id="sfHeroHeadline">Find Your Daily Essentials</h1>
         <div class="sf-shop-meta" id="sfShopMetaRow">
           <span id="sfShopCityText">Retail Storefront</span>
         </div>
@@ -1269,7 +1827,7 @@
           <i class="fas fa-download"></i> Install App
         </button>
         <button type="button" class="sf-btn sf-btn-sm" id="btnContactShopWa" style="display: none;">
-          <i class="fab fa-whatsapp"></i> WhatsApp Shop
+          <i class="fab fa-whatsapp"></i> WhatsApp
         </button>
         <button type="button" class="sf-btn sf-btn-sm sf-btn-primary" id="btnOpenAuthModal">
           <i class="fas fa-user"></i> Login / Sign Up
@@ -1278,17 +1836,64 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VIEW 1: SHOP CATALOG (3 SWITCHABLE VIEWS)                        -->
+    <!-- VIEW 1: ADVANCED SHOP 1ST SCREEN (CATEGORIES, BANNERS, DEALS)    -->
     <!-- ================================================================ -->
     <section class="sf-view-section active" id="view-shop">
+      <!-- Pill Search + Quick Filter Actions -->
       <div class="sf-catalog-toolbar">
         <div class="sf-search-wrap">
           <i class="fas fa-search"></i>
-          <input type="search" class="sf-input" id="sfSearchInput" placeholder="Search items, brands, or categories..." />
+          <input type="search" class="sf-input" id="sfSearchInput" style="border-radius: 999px;" placeholder="Search products, categories, or brands..." />
         </div>
 
         <div class="sf-toolbar-controls">
-          <select class="sf-select" id="sfSortSelect" aria-label="Sort items">
+          <button type="button" class="sf-btn sf-btn-sm" id="btnFilterDealsOnly" title="Show only discounted deals and special offers">
+            <i class="fas fa-tags"></i><span>Offers &amp; Deals</span>
+          </button>
+          <button type="button" class="sf-btn sf-btn-sm" id="btnToggleBulkSelect" title="Select multiple or all products to add to cart together">
+            <i class="fas fa-check-double"></i><span>Select Items</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. VISUAL CATEGORY TILES + ALL PRODUCTS SELECTION -->
+      <div class="sf-cat-tiles-section" id="sfCategoryTilesSection">
+        <div class="sf-section-head">
+          <h2 class="sf-section-title">
+            <span>Shop by Category</span>
+            <span class="sf-section-count" id="sfTotalItemsCount"></span>
+          </h2>
+          <button type="button" class="sf-text-action" id="btnToggleAllCategories" style="display: none;">Show all</button>
+        </div>
+        <div class="sf-cat-tiles-grid" id="sfCategoryTilesGrid"></div>
+      </div>
+
+      <!-- 2. SWIPEABLE PROMOTIONAL BANNERS & OFFERS CAROUSEL -->
+      <div class="sf-banners-section" id="sfBannersSection">
+        <div class="sf-banners-track" id="sfBannersTrack"></div>
+      </div>
+
+      <!-- 3. HOT DEALS & SPECIAL OFFERS HORIZONTAL STRIP -->
+      <div class="sf-deals-section" id="sfDealsSection" style="display: none;">
+        <div class="sf-section-head">
+          <h2 class="sf-section-title">
+            <span>Hot Deals &amp; Offers</span>
+            <span class="sf-section-count" id="sfDealsCountLabel"></span>
+          </h2>
+          <button type="button" class="sf-text-action" id="btnViewAllDeals">View all deals</button>
+        </div>
+        <div class="sf-deals-track" id="sfDealsTrack"></div>
+      </div>
+
+      <!-- 4. SINGLE ITEMS CATALOG HEADER, SORT, VIEW MODE & BULK SELECT -->
+      <div class="sf-section-head" style="flex-wrap: wrap; margin-bottom: 10px;">
+        <h2 class="sf-section-title">
+          <span id="sfCatalogHeading">All Products</span>
+          <span class="sf-section-count" id="sfVisibleItemsCount"></span>
+        </h2>
+
+        <div class="sf-toolbar-controls">
+          <select class="sf-select" id="sfSortSelect" aria-label="Sort items" style="min-height: 38px; font-size: 13px;">
             <option value="featured">Sort: Featured</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
@@ -1309,7 +1914,22 @@
         </div>
       </div>
 
+      <!-- Quick Category Filter Chips -->
       <div class="sf-categories" id="sfCategoryBar"></div>
+
+      <!-- Multi-Select / Select All Visible Products Bar -->
+      <div class="sf-bulk-bar" id="sfBulkSelectBar">
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="sf-btn sf-btn-sm" id="btnSelectAllVisible">
+            <i class="fas fa-check-square"></i> Select All Products
+          </button>
+          <button type="button" class="sf-btn sf-btn-sm" id="btnClearBulkSelect">Clear</button>
+          <span id="sfBulkSelectedCount" style="font-size: 13px; font-weight: 700; color: var(--sf-text);">0 selected</span>
+        </div>
+        <button type="button" class="sf-btn sf-btn-sm sf-btn-primary" id="btnAddBulkToCart" disabled>
+          <i class="fas fa-cart-plus"></i> Add Selected to Cart
+        </button>
+      </div>
 
       <div class="sf-products-grid mode-grid" id="sfProductsContainer">
         <div class="sf-empty" style="grid-column: 1 / -1;">Loading shop items...</div>
